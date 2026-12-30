@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b2a4a">
+<title>Good Dog: raise a puppy</title>
+<style>
+:root{--ink:#2b2a4a;--ink2:#5d5b80;--paper:#fffdf8;--line:#d9d6e6;--sun:#ffc83d;--sun2:#e59a00;--sea:#2f8f8b;--rose:#e8596b;--tile:#eeecf7;
+--font:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN",Nunito,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--ink);font:600 16px/1.4 var(--font);overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+#top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;pointer-events:none}
+#when{background:var(--paper);border-radius:14px;padding:5px 12px 5px 8px;display:flex;gap:8px;align-items:center;line-height:1.15;font-size:14px;min-width:0}
+#when b{display:block;font-weight:800;white-space:nowrap}
+#when span{color:var(--ink2);font-size:13px;white-space:nowrap}
+#dial{width:32px;height:32px;flex:none}
+#top .sp{flex:1}
+.rb{pointer-events:auto;width:44px;height:44px;border-radius:14px;background:var(--paper);display:grid;place-items:center;flex:none}
+.rb svg{width:24px;height:24px}
+#note{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-8px);width:min(430px,calc(100% - 20px));background:var(--ink);color:#fff;border-radius:16px;padding:10px 14px;font-size:16px;line-height:1.35;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;text-align:center;text-wrap:balance}
+#note.on{opacity:1;transform:translate(-50%,0)}
+#bar{background:var(--paper);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 92px;gap:8px;min-height:140px}
+#acts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;align-content:center}
+.a{min-height:58px;border-radius:14px;background:var(--tile);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;line-height:1.1;font-weight:700;padding:4px 2px;position:relative;transition:transform .08s}
+.a svg{width:28px;height:28px}
+.a:active,.good:active{transform:scale(.94)}
+.a.on{background:var(--ink);color:#fff}
+.a.cue{background:#dff1ee;font-size:15px}
+.a.hi,.good.hi{animation:hi 1s ease-in-out infinite}
+@keyframes hi{50%{box-shadow:0 0 0 6px rgba(232,89,107,.55)}}
+.good{border-radius:22px;background:var(--sun);box-shadow:inset 0 -6px 0 var(--sun2);font-weight:900;font-size:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding-bottom:8px}
+.good svg{width:40px;height:40px}
+.good:active{box-shadow:inset 0 -2px 0 var(--sun2)}
+.good:disabled{opacity:.35}
+@media (min-width:760px),(max-height:480px){
+ #bar{min-height:0;grid-template-columns:1fr 130px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+ #acts{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px}.a{flex:0 0 auto;width:92px;min-height:54px}
+ .good{flex-direction:row;font-size:20px;min-height:62px}}
+@media (max-height:480px){.a{min-height:48px;font-size:12px}.a svg{width:22px;height:22px}.good{min-height:48px}#note{top:6px;width:min(400px,46%);font-size:14px;padding:7px 12px}}
+#pop{position:absolute;background:var(--paper);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px;transform:translate(-50%,-100%)}
+#pop button{background:var(--tile);border-radius:12px;padding:10px 16px;min-height:44px;white-space:nowrap;font-weight:700}
+#ov{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:12px;overflow:auto}
+#ov.mid{align-items:safe center;background:rgba(30,28,60,.45)}
+#ov.night{align-items:safe center}
+@media (min-width:900px){#ov.title{justify-content:flex-end;align-items:safe center;padding-right:8vw}}
+@media (max-width:420px){.sw{width:42px;height:42px}}
+.pn{background:var(--paper);border-radius:24px;padding:20px;width:min(480px,100%);max-height:100%;overflow:auto;user-select:text}
+.pn h1{font-size:34px;line-height:1.05;margin:0 0 4px;font-weight:900;letter-spacing:-.02em;text-wrap:balance}
+.pn h2{font-size:24px;line-height:1.15;margin:0 0 8px;font-weight:900;letter-spacing:-.01em;text-wrap:balance}
+.pn h3{font-size:16px;margin:16px 0 4px;font-weight:800;color:var(--sea)}
+.pn p{margin:0 0 10px;font-weight:500}
+.pn ul{margin:0;padding:0;list-style:none}
+.pn li{padding:7px 0;border-top:1px solid var(--line);font-weight:500}
+.pn li:first-child{border-top:0}
+.pn li b{font-weight:800}
+.go{display:block;width:100%;background:var(--sun);box-shadow:inset 0 -5px 0 var(--sun2);border-radius:18px;padding:12px 16px 16px;font-size:19px;font-weight:900;margin-top:12px;min-height:52px}
+.alt{display:block;width:100%;background:var(--tile);border-radius:18px;padding:12px;margin-top:8px;font-weight:800;min-height:48px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+label.f{display:block;font-weight:800;margin-bottom:5px;font-size:15px}
+#nm{width:100%;font:inherit;font-size:20px;font-weight:700;border:2px solid var(--line);border-radius:14px;padding:9px 12px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
+.sw{width:50px;height:50px;border-radius:50%;border:4px solid var(--paper);box-shadow:0 0 0 2px var(--line);flex:none}
+.sw[aria-checked=true]{box-shadow:0 0 0 4px var(--ink)}
+.sx{background:var(--tile);border-radius:14px;padding:9px 20px;min-height:46px;font-weight:800}
+.sx[aria-checked=true]{background:var(--ink);color:#fff}
+#cap{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(480px,calc(100% - 24px));background:var(--ink);color:#fff;border-radius:18px;padding:12px 16px;text-align:center;font-size:17px;text-wrap:balance}
+#skip{position:absolute;right:10px;top:calc(60px + env(safe-area-inset-top));background:var(--paper);border-radius:14px;padding:8px 16px;min-height:44px;font-weight:800}
+@media (prefers-reduced-motion:reduce){.a.hi,.good.hi{animation:none;box-shadow:0 0 0 5px var(--rose)}#note{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="stage">
+  <canvas id="cv" aria-label="Your puppy and its surroundings"></canvas>
+  <div id="top" hidden>
+   <div id="when"><svg id="dial" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#cfe6f5"/><path d="M2 16a14 14 0 0 0 28 0z" fill="#7fb98f"/><circle id="sun" cx="16" cy="6" r="4.5" fill="#ffc83d"/></svg><div><b id="w1"></b><span id="w2"></span></div></div>
+   <div class="sp"></div>
+   <button class="rb" data-ui="book" aria-label="Notebook"></button>
+   <button class="rb" data-ui="mute" aria-label="Mute sound"></button>
+   <button class="rb" data-ui="pause" aria-label="Pause"></button>
+  </div>
+  <div id="note" role="status" aria-live="polite"></div>
+  <div id="pop" hidden></div>
+  <div id="cap" hidden></div>
+  <button id="skip" hidden>Skip</button>
+  <div id="ov" hidden></div>
+ </div>
+ <div id="bar" hidden><div id="acts"></div><button class="good" id="good" data-act="good"></button></div>
+</div>
+<script>
+"use strict";
+/* ============================================================================
+   TUNING. Everything you are likely to want to change lives here.
+   Needs run 0 (fine) to 1 (desperate). Traits, skills and habits run 0 to 100.
+   Pairs like [young, adult] blend smoothly as the dog grows.
+   ========================================================================== */
+const TUNE = {
+  hourSeconds: 17,        // real seconds per in-game hour while awake (bigger = longer days)
+  napSpeed: 6,            // how much faster the clock runs while the puppy sleeps
+  slowClock: 0.45,        // clock speed on walks and while meeting something new
+  cueClock: 0.6,          // clock speed while the cue panel is open
+  dayStart: 7, dayEnd: 21,
+  agesInWeeks: [8, 9, 10, 12, 14, 17, 21, 26, 32, 38, 45, 52],   // one per day; its length is the run length
+
+  // How fast each need grows, per in-game hour: [young, adult]
+  need: { hunger: [.125, .075], thirst: [.13, .10], bladder: [.085, .05], tired: [.20, .075],
+          bored: [.11, .085], lonely: [.11, .07], chew: [.05, .04], coat: [.022, .022] },
+  teethingDays: [3, 9], teethingChew: 2.4,           // chew need multiplies by this while teething
+  bladderAfter: { wake: [.38, .15], meal: .28, drink: .09, play: .035 },
+  sleepRecovery: 0.55,    // tiredness lost per in-game hour asleep
+  signAt: 0.6,            // need level where the puppy starts to show signs
+
+  house: { window: 2.5, lateWindow: 7, onTime: 8.5, late: 1, unrewarded: 1.2, accident: -1.2, holdBonus: .4 },
+
+  train: { rate: 6.6,          // skill gained by a perfect, well-rested, first-of-the-day repetition
+           perfect: 0.8,       // seconds after the behaviour lands that still count as perfect
+           window: 2.0,        // seconds before a reward counts as late
+           dailyFull: 4,       // repetitions per cue per day at full value; later ones teach half
+           sessionReps: [6, 13], // repetitions before attention runs out: [young, adult]
+           wrongPenalty: 1.6, nagPenalty: 0.45, overnightFade: 1.0, leashRate: 5.5 },
+
+  start: { trust: 34, conf: 28, calm: 34, soc: 34 },
+  drift: { wellTrust: .42, wellCalm: .46, badTrust: -.55, badCalm: -.75 },  // per hour, needs met vs. ignored
+  gainScale: 1,           // multiplies every temperament gain
+
+  social: { baseFear: 1.0, settle: .035, treat: .17, forceFear: .45, forceTrust: -4, forceConf: -4.5,
+            greetConf: 5.2, greetSoc: 8, timeLimit: 45,
+            openWeeks: 14, lateFactor: .5 },         // before openWeeks, meetings count fully; later, less
+
+  habitStart: { jump: 38, bark: 22, chew: 35, nip: 35 },
+  scoldTrust: -7, scoldConf: -3
+};
+/* ========================================================================== */
+
+const $=s=>document.querySelector(s), TAU=Math.PI*2;
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
+const pick=a=>a[Math.random()*a.length|0], ease=(k,dt)=>1-Math.exp(-k*dt), hyp=Math.hypot;
+function wpick(o){let s=0;for(const k in o)s+=Math.max(0,o[k]);let r=Math.random()*s;for(const k in o){r-=Math.max(0,o[k]);if(r<=0)return k}return Object.keys(o)[0]}
+
+/* ---------- storage (safe when unavailable) ---------- */
+const store={ok:true,get(k){try{return localStorage.getItem(k)}catch(e){this.ok=false;return null}},
+ set(k,v){try{localStorage.setItem(k,v);return true}catch(e){this.ok=false;return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const KEY='good-dog-save-1';
+
+/* ---------- sound ---------- */
+const snd={ac:null,mute:store.get('good-dog-mute')==='1',
+ init(){if(this.ac){if(this.ac.state==='suspended'&&!document.hidden)this.ac.resume().catch(()=>{});return}
+  try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;this.ac=new A();this.out=this.ac.createGain();this.out.gain.value=this.mute?0:.5;this.out.connect(this.ac.destination);
+   const n=this.ac.sampleRate,b=this.ac.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;this.nb=b}catch(e){this.ac=null}},
+ setMute(m){this.mute=m;store.set('good-dog-mute',m?'1':'0');if(this.ac)this.out.gain.value=m?0:.5},
+ tone(f0,f1,t,v,type='sine',at=0){if(!this.ac||fast)return;const a=this.ac,n=a.currentTime+at,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),n+t);
+  g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+Math.min(.02,t/4));g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(this.out);o.start(n);o.stop(n+t+.02)},
+ noise(f,q,t,v,at=0,type='bandpass'){if(!this.ac||fast)return;const a=this.ac,n=a.currentTime+at,s=a.createBufferSource(),b=a.createBiquadFilter(),g=a.createGain();s.buffer=this.nb;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;
+  g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+Math.min(.03,t/4));g.gain.exponentialRampToValueAtTime(.001,n+t);s.connect(b).connect(g).connect(this.out);s.start(n);s.stop(n+t+.02)},
+ play(k){if(!this.ac||fast)return;const p=S?lerp(1.55,.8,growth()):1.3;switch(k){
+  case'bark':this.tone(430*p,190*p,.13,.35,'sawtooth');this.noise(900*p,1.2,.11,.4);break;
+  case'yip':this.tone(700*p,520*p,.09,.22,'triangle');break;
+  case'whine':this.tone(620*p,820*p,.22,.09,'triangle');this.tone(820*p,560*p,.32,.08,'triangle',.2);break;
+  case'good':this.tone(1500,1500,.05,.16,'square');this.tone(784,790,.12,.16,'triangle',.05);this.tone(1175,1180,.2,.16,'triangle',.14);break;
+  case'soft':this.tone(500,460,.12,.12,'triangle');break;
+  case'cue':this.tone(520,640,.1,.12,'sine');break;
+  case'crunch':for(let i=0;i<3;i++)this.noise(1800,2,.05,.3,i*.13);break;
+  case'lap':for(let i=0;i<3;i++)this.tone(900,1500,.05,.07,'sine',i*.15);break;
+  case'pour':this.noise(2600,1,.6,.12);break;
+  case'pat':this.noise(420,.8,.1,.13);break;
+  case'throw':this.noise(1300,1,.2,.13);break;
+  case'bounce':this.tone(240,120,.1,.22,'sine');break;
+  case'squeak':this.tone(1100,1700,.08,.1,'square');this.tone(1600,1000,.1,.08,'square',.09);break;
+  case'door':this.tone(180,120,.14,.22,'triangle');this.noise(500,1,.12,.13);break;
+  case'bell':this.tone(880,870,.5,.18,'sine');this.tone(698,690,.7,.18,'sine',.3);break;
+  case'thunder':this.noise(120,.5,2.2,.9,0,'lowpass');this.noise(70,.5,2.8,.9,.4,'lowpass');break;
+  case'vac':this.noise(500,.8,1.6,.14);this.tone(120,124,1.6,.09,'sawtooth');break;
+  case'truck':this.noise(160,.7,1.8,.5,0,'lowpass');this.tone(70,64,1.8,.13,'sawtooth');break;
+  case'bike':this.tone(2100,2100,.16,.09);this.tone(2100,2100,.2,.09,'sine',.2);break;
+  case'yawn':this.tone(520*p,900*p,.25,.07,'sine');this.tone(900*p,300*p,.4,.07,'sine',.22);break;
+  case'snore':this.noise(210,2,.9,.09);break;
+  case'chew':this.noise(1100,2,.07,.14);break;
+  case'win':[523,659,784,1047].forEach((f,i)=>this.tone(f,f,.28,.14,'triangle',i*.11));break;
+  case'night':[659,523,392].forEach((f,i)=>this.tone(f,f,.6,.1,'sine',i*.28));break}}};
+
+/* ---------- state ---------- */
+let S=null;            // everything that is saved
+let mode='title';      // title | play | finale
+let loc='home';        // home | yard | walk | vet | park
+let paused=false, fast=false, now=0, inWalkFinale=false;
+let T=null, E=null, W=null;       // training attempt, encounter, walk
+let cuesOpen=false, tool=null, sess=0, lastCue={c:'',t:-99}, lastTouch=0, fade=null;
+let B={st:'off',u:.5,v:.9,z:0};   // the ball
+let chewToy=null, lureTreat=null, actors=[], parts=[], floats=[];
+const SKILLS=['sit','stay','come','leave','leash'];
+
+function newState(name,coat,sex){return{v:1,name,coat,sex,day:1,hour:TUNE.dayStart,
+ need:{hunger:.3,thirst:.3,bladder:.3,tired:.2,bored:.2,lonely:.3,chew:.2,coat:.2},
+ tr:{...TUNE.start},sk:{sit:0,stay:0,come:4,leave:0,leash:4,house:0},hb:{...TUNE.habitStart},
+ wrong:{sit:{},stay:{},come:{},leave:{}},fam:{},water:0,food:0,toyOut:0,mess:[],un:{good:1,outside:1,inside:1},tut:0,
+ today:{},cnt:{},seen:{},done:{},walks:0,vet:false,finished:false,last:{},diary:[]}}
+const weeks=()=>!S?8:TUNE.agesInWeeks[Math.min(S.day,TUNE.agesInWeeks.length)-1];
+const growthAt=w=>Math.pow(clamp((w-8)/44),.72);
+let gShow=0; const growth=()=>S?growthAt(weeks()):0;
+const yb=a=>lerp(a[0],a[1],growth());
+const cnt=(k,n=1)=>{S.cnt[k]=(S.cnt[k]||0)+n;S.today[k]=(S.today[k]||0)+n}, C=k=>S.cnt[k]||0;
+function trait(k,x){const v=S.tr[k];S.tr[k]=clamp(v+(x>0?x*TUNE.gainScale*(1-v/108):x*(.45+v/140)),10,100)}
+function habit(k,x){const v=S.hb[k];S.hb[k]=clamp(v+(x>0?x*(1-v/115):x*(.35+v/90)),0,100)}
+function skill(k,x){const v=S.sk[k],n=clamp(v+(x>0?x*(1-v/106):x),0,100);S.sk[k]=n;
+ for(const m of [30,60,85])if(v<m&&n>=m&&!S.done[k+m]){S.done[k+m]=1;const w={sit:'“sit”',stay:'“stay”',come:'“come”',leave:'“leave it”',leash:'walking on a loose leash',house:'going outside'}[k];
+  note(m===30?`{n} is starting to understand ${w}.`:m===60?`{n} gets ${w} most of the time now.`:`{n} really knows ${w}.`,5,2);snd.play('win')}}
+function need(k,x){S.need[k]=clamp(S.need[k]+x,0,1.5)}
+const tx=s=>{const f=S&&S.sex==='f';return s.replace(/\{(\w+)\}/g,(m,k)=>({n:S?S.name:'Puppy',he:f?'she':'he',He:f?'She':'He',him:f?'her':'him',his:f?'her':'his',His:f?'Her':'His',himself:f?'herself':'himself'}[k]||m))};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function save(){if(S&&mode!=='title'&&!fast)store.set(KEY,JSON.stringify(S))}
+function load(){try{const s=JSON.parse(store.get(KEY)||'null');if(!s||s.v!==1||!s.need||!s.tr)return null;
+  const d=newState(s.name,s.coat,s.sex);for(const k in d)if(s[k]===undefined)s[k]=d[k];
+  for(const k of ['need','tr','sk','hb'])for(const j in d[k])if(typeof s[k][j]!=='number'||!isFinite(s[k][j]))s[k][j]=d[k][j];return s}catch(e){return null}}
+
+/* ---------- messages ---------- */
+let noteT=0,notePr=0;
+function note(s,t=4.5,pr=1){if(fast)return;if(noteT>0&&pr<notePr)return;const el=$('#note');el.textContent=tx(s);el.classList.add('on');noteT=t;notePr=pr}
+function hint(key,s,times=2){if(!S)return;S.seen[key]=(S.seen[key]||0)+1;if(S.seen[key]<=times&&S.tut>=TUT.length)note(s,6,1.5)}
+function float(s,c='#fff'){if(fast)return;floats=floats.filter(f=>f.t>.6);floats.push({s:tx(s),c,t:0})}
+
+/* ============================================================================
+   THE DOG. One rig used for the puppy, the grown dog and the other dogs.
+   Local space: paws on y=0, facing +x. A "pose" is a bag of numbers that the
+   behaviour code aims at and that eases every frame, so moods blend.
+   ========================================================================== */
+const COATS={
+ honey:{label:'Honey',base:'#e8ab55',shade:'#c98a3a',light:'#fbe3b4',ear:'#c67f31',line:'#7a4a1f'},
+ cocoa:{label:'Cocoa',base:'#8a5636',shade:'#6d3f25',light:'#bd8a64',ear:'#5f3620',line:'#3d2112'},
+ midnight:{label:'Midnight',base:'#45434f',shade:'#32303b',light:'#77737f',ear:'#2c2a34',line:'#17161d'},
+ cream:{label:'Cream',base:'#f4e2c1',shade:'#dcc295',light:'#fff6e4',ear:'#dfbd85',line:'#8d7146'},
+ patches:{label:'Patches',base:'#fbf6ee',shade:'#ddd3c4',light:'#ffffff',ear:'#9a5a30',line:'#6c4a35',patch:'#b06a37'},
+ tan:{label:'Black and tan',base:'#3c3438',shade:'#2a2428',light:'#d59a58',ear:'#2b2427',line:'#161214',brows:'#d59a58'}};
+const POSE0={sit:0,lie:0,bow:0,squat:0,crouch:0,down:0,tilt:0,turn:0,ear:0,tail:.1,wag:0,wagSpd:9,eye:1,joy:0,whale:0,brow:0,mouth:0,tongue:0,walk:0,jump:0,shake:0,scratch:0,roll:0};
+
+function capsule(c,x1,y1,r1,x2,y2,r2){const dx=x2-x1,dy=y2-y1,d=hyp(dx,dy);c.beginPath();
+ if(d<=Math.abs(r1-r2)+.01){r1>r2?c.arc(x1,y1,r1,0,TAU):c.arc(x2,y2,r2,0,TAU);return}
+ const a=Math.atan2(dy,dx),o=Math.acos((r1-r2)/d);c.arc(x1,y1,r1,a+o,a-o+TAU);c.arc(x2,y2,r2,a-o,a+o);c.closePath()}
+function oval(c,x,y,rx,ry,fill,rot=0){c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot,0,TAU);if(fill){c.fillStyle=fill;c.fill()}}
+function line(c,pts,col,w){c.beginPath();c.moveTo(pts[0],pts[1]);if(pts.length===6)c.quadraticCurveTo(pts[2],pts[3],pts[4],pts[5]);else for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+
+/* d: {g, coat, p (pose), t, phase, hold, dirt, collar, breath} */
+function drawDog(c,x,y,s,dir,d){
+ const g=d.g,p=d.p,co=COATS[d.coat]||COATS.honey,t=d.t;
+ const L=lerp(48,94,g),R=lerp(27,35,g),rh=lerp(26,30,g),leg=lerp(27,58,g),hr=lerp(36,37,g),ow=3;
+ const br=Math.sin(t*(p.eye<.2?1.9:p.mouth>.4?7:3.1))*(p.eye<.2?1.8:1);
+ c.save();c.translate(x,y);
+ oval(c,0,2,L*.85*s+p.lie*14*s,11*s,'rgba(40,30,50,.17)');
+ c.scale(s*dir,s);c.lineCap='round';c.lineJoin='round';
+ if(p.shake>.05)c.translate(Math.sin(t*55)*1.6*p.shake,0);
+ const cr=1-.24*p.crouch;
+ let hx=-L/2,hy=-(leg+rh*.62)*cr, sx=L/2,sy=-(leg+R*.55)*cr;
+ hx+=p.sit*L*.3;hy=lerp(hy,-rh*.9,p.sit);sx-=p.sit*L*.04;sy-=p.sit*(R*.3+leg*.2);
+ hy=lerp(hy,-rh*.9,p.lie);sy=lerp(sy,-R*.88,p.lie);
+ sy=lerp(sy,-R*.7,p.bow);hy-=p.bow*leg*.45;
+ hy=lerp(hy,-rh*1.1,p.squat*.85);
+ if(p.walk>.05){const b=Math.abs(Math.sin(d.phase))*3*p.walk;hy-=b;sy-=b}
+ if(p.jump>.02){c.translate(hx,-12*p.jump);c.rotate(-.85*p.jump);c.translate(-hx,0)}
+ hy-=br*.5;sy-=br*.8;
+
+ /* legs */
+ const legPos=(front,near)=>{const ph=d.phase+((front===near)?0:Math.PI);
+  let jx=front?sx+3:hx+1,jy=front?sy+R*.15:hy+rh*.15;
+  let fx=front?sx+7+p.lie*leg*.75+p.bow*leg*.85:hx-3+p.sit*rh*1.55+p.lie*rh*1.45+p.squat*rh*.5,fy=-7;
+  if(!near){jx-=front?9:-11;fx-=front?11:-13}
+  fx+=Math.sin(ph)*leg*.34*p.walk;fy-=Math.max(0,Math.cos(ph))*leg*.3*p.walk;
+  if(front&&p.jump>.02){fx+=p.jump*leg*.5+Math.sin(t*14+(near?0:2))*4*p.jump;fy=lerp(fy,sy+R*.9,p.jump)}
+  if(!front&&near&&p.scratch>.05){fx=lerp(fx,sx+6,p.scratch)+Math.sin(t*38)*6*p.scratch;fy=lerp(fy,sy-R*.5,p.scratch)}
+  if(front&&near&&p.roll>.05){fy-=p.roll*(10+Math.sin(t*9)*5);fx+=p.roll*8}
+  return[jx,jy,fx,fy]};
+ const legPath=(front,near)=>{const[a,b,e,f]=legPos(front,near);capsule(c,a,b,(front?lerp(11,13,g):lerp(14,17,g)),e,f,lerp(9,10,g))};
+ const paw=(front,near,fill)=>{const[, ,e,f]=legPos(front,near);c.beginPath();c.ellipse(e+3,f+1,lerp(12,13,g),lerp(8,9,g),0,0,TAU);c.fillStyle=fill;c.fill();c.strokeStyle=co.line;c.lineWidth=2;c.stroke();
+  line(c,[e+6,f+3,e+6,f+7],co.line,1.4);line(c,[e+11,f+2,e+11,f+5],co.line,1.4)};
+ for(const fr of [false,true]){legPath(fr,false);c.strokeStyle=co.line;c.lineWidth=ow*2;c.stroke();c.fillStyle=co.shade;c.fill();paw(fr,false,co.patch?co.shade:co.shade)}
+
+ /* tail */
+ {const bx=hx-rh*.72,by=hy-rh*.4,len=lerp(30,62,g),wg=Math.sin(t*p.wagSpd)*p.wag;
+  const th=(p.tail<0?lerp(.25,-1.1,-p.tail):lerp(.25,1.3,p.tail))+wg*.55, ln=len*(1-.28*Math.abs(wg));
+  let cx=bx-Math.cos(th)*ln*.55,cy=by-Math.sin(th)*ln*.55,ex=bx-Math.cos(th+.55)*ln,ey=by-Math.sin(th+.55)*ln;
+  if(p.tail<-.55){const k=clamp((-p.tail-.55)/.45);cx=lerp(cx,bx-10,k);cy=lerp(cy,-4,k);ex=lerp(ex,bx+len*.6,k);ey=lerp(ey,-6,k)}
+  cy=Math.min(cy,-4);ey=Math.min(ey,-5);
+  line(c,[bx,by,cx,cy,ex,ey],co.line,lerp(15,19,g)+ow*2);line(c,[bx,by,cx,cy,ex,ey],co.base,lerp(15,19,g));
+  oval(c,ex,ey,lerp(5,7,g),lerp(5,7,g),co.patch||d.coat==='honey'?co.light:co.base)}
+
+ /* body and near legs, outlined as one silhouette */
+ const parts2=[()=>capsule(c,hx,hy,rh+br*.3,sx,sy,R+br*.7),()=>legPath(false,true),()=>legPath(true,true)];
+ c.strokeStyle=co.line;c.lineWidth=ow*2;for(const f of parts2){f();c.stroke()}
+ c.fillStyle=co.base;for(const f of parts2){f();c.fill()}
+ c.save();parts2[0]();c.clip();
+ oval(c,sx+R*.45,sy+R*.45,R*.85,R*.8,co.light);oval(c,(hx+sx)/2,Math.max(hy,sy)+R*.95,L*.55,R*.55,co.light);
+ if(co.patch){oval(c,hx-rh*.2,hy-rh*.5,rh*.9,rh*.75,co.patch,-.3);oval(c,sx-R*.7,sy-R*.8,R*.6,R*.45,co.patch,.3)}
+ if(d.coat==='tan')oval(c,hx-6,hy-rh*.9,L*.7,rh*.8,co.shade);
+ c.restore();
+ /* thigh crease */
+ c.beginPath();c.arc(hx+rh*.05,hy+rh*.08,rh*.78,-1.1+p.sit*-.3,.9);c.strokeStyle=co.line;c.globalAlpha=.3+.5*Math.max(p.sit,p.lie);c.lineWidth=2.2;c.stroke();c.globalAlpha=1;
+ {const[a,b,e,f]=legPos(true,true);line(c,[lerp(a,e,.25)-10,lerp(b,f,.25),e-9,f-2],'rgba(40,20,10,.22)',2)}
+ paw(false,true,co.patch||d.coat==='tan'?co.light:co.base);paw(true,true,co.patch||d.coat==='tan'?co.light:co.base);
+ if(d.dirt>.55){const n=Math.floor((d.dirt-.4)*14);for(let i=0;i<n;i++){const k=(i*.618)%1;oval(c,lerp(hx-10,sx+8,k),lerp(hy,sy,k)+((i*37)%29)-14,3+(i%3),2+(i%2),'rgba(96,72,44,.6)')}}
+
+ /* head */
+ let X=sx+hr*.38,Y=sy-R*.42-hr*.66;
+ X=lerp(X,sx+hr*1.02,p.down);Y=lerp(Y,-hr*.82,p.down);
+ Y+=p.crouch*hr*.25;Y-=br*.5;
+ c.save();c.translate(X,Y);c.rotate(p.tilt*.38+p.down*.12+p.roll*.6);
+ const face=dir*p.turn, mx=hr*.2+face*hr*.22;
+ /* collar */
+ if(d.collar){c.save();c.rotate(-p.tilt*.2);c.beginPath();c.ellipse(-hr*.12,hr*.8,hr*.6,hr*.3,-.12,.15,Math.PI-.15);c.strokeStyle=d.collar;c.lineWidth=lerp(6,8,g);c.stroke();
+   oval(c,hr*.02,hr*1.13,4.5,4.5,'#ffd23f');c.restore()}
+ const ear=(side)=>{const e=p.ear,up=clamp(e),back=clamp(-e);
+  const ax=side*hr*(.7+back*.06)+(back*-hr*.12),ay=-hr*(.52+up*.3-back*.34),len=hr*(1.08-up*.2+back*.04),w=hr*(.36-back*.1+up*.02);
+  const out=.22+up*.58+back*1.05+Math.sin(t*2+side)*.02+(p.walk>.3?Math.abs(Math.sin(d.phase))*.2:0);
+  c.save();c.translate(ax,ay);c.rotate(-side*out);
+  c.beginPath();c.moveTo(-w*.55,-3);c.bezierCurveTo(-w*1.45,len*.35,-w*1.1,len,0,len);c.bezierCurveTo(w*1.1,len,w*1.35,len*.3,w*.6,-4);c.quadraticCurveTo(0,-w*.55,-w*.55,-3);
+  c.fillStyle=co.ear;c.fill();c.strokeStyle=co.line;c.lineWidth=ow;c.stroke();
+  if(up>.3){c.globalAlpha=(up-.3)*.8;oval(c,0,len*.42,w*.5,len*.3,'#f0a8a0');c.globalAlpha=1}
+  c.restore()};
+ /* skull */
+ const skull=()=>{c.beginPath();c.moveTo(0,-hr*.98);c.bezierCurveTo(hr*.72,-hr*.98,hr*1.02,-hr*.42,hr*.98,hr*.12);c.bezierCurveTo(hr*1.05,hr*.66,hr*.55,hr*.9,hr*.05,hr*.9);c.bezierCurveTo(-hr*.55,hr*.9,-hr*1.05,hr*.66,-hr*.98,hr*.12);c.bezierCurveTo(-hr*1.02,-hr*.42,-hr*.72,-hr*.98,0,-hr*.98);c.closePath()};
+ skull();c.fillStyle=co.base;c.fill();
+ c.save();skull();c.clip();
+  if(co.patch){oval(c,-hr*.5,-hr*.2,hr*.62,hr*.75,co.patch,.35);oval(c,hr*.68,-hr*.5,hr*.4,hr*.45,co.patch,-.4)}
+  if(d.coat==='tan')oval(c,mx,hr*.55,hr*.82,hr*.5,co.light);
+ c.restore();skull();c.strokeStyle=co.line;c.lineWidth=ow;c.stroke();
+ /* tuft */
+ line(c,[-4,-hr*.94,-3,-hr*1.13,5,-hr*1.12],co.line,2.5);line(c,[2,-hr*.96,5,-hr*1.08,11,-hr*1.04],co.line,2);
+ ear(-1);ear(1);
+
+ /* muzzle */
+ const mz=lerp(0,1,g), my=hr*.3+mz*hr*.06, mw=hr*lerp(.5,.52,g), mh=hr*lerp(.37,.44,g), jaw=p.mouth*hr*.46;
+ if(jaw>1.5){c.beginPath();c.moveTo(mx-mw*.62,my+mh*.42);c.quadraticCurveTo(mx-mw*.5,my+mh*.5+jaw*1.25,mx,my+mh*.5+jaw*1.2);c.quadraticCurveTo(mx+mw*.5,my+mh*.5+jaw*1.25,mx+mw*.62,my+mh*.42);c.closePath();c.fillStyle='#6b2433';c.fill();c.strokeStyle=co.line;c.lineWidth=2.4;c.stroke();
+  if(p.tongue<.3&&jaw>5)oval(c,mx,my+mh*.5+jaw*.78,mw*.3,jaw*.28,'#ef7f8d')}
+ oval(c,mx,my,mw,mh,co.light);c.beginPath();c.ellipse(mx,my,mw,mh,0,.15,Math.PI-.15);c.strokeStyle=co.line;c.globalAlpha=.45;c.lineWidth=2;c.stroke();c.globalAlpha=1;
+ if(p.tongue>.05){const tl=p.tongue*hr*.46,wig=p.tongue>.5?Math.sin(t*7)*1.6:0,tx0=mx+hr*.03,ty=my+mh*.45+jaw*.3;
+  c.beginPath();c.moveTo(tx0-hr*.17,ty);c.bezierCurveTo(tx0-hr*.2,ty+tl+wig,tx0+hr*.2,ty+tl+wig,tx0+hr*.17,ty);c.fillStyle='#f17f8f';c.fill();c.strokeStyle='#a83f55';c.lineWidth=1.8;c.stroke();line(c,[tx0,ty+2,tx0,ty+tl*.55],'#c75468',1.3)}
+ const ny=my-mh*.42;
+ c.beginPath();c.moveTo(mx-hr*.19,ny-hr*.06);c.quadraticCurveTo(mx,ny-hr*.17,mx+hr*.19,ny-hr*.06);c.quadraticCurveTo(mx+hr*.14,ny+hr*.12,mx,ny+hr*.13);c.quadraticCurveTo(mx-hr*.14,ny+hr*.12,mx-hr*.19,ny-hr*.06);c.fillStyle='#2a1c20';c.fill();
+ oval(c,mx-hr*.06,ny-hr*.06,hr*.055,hr*.032,'rgba(255,255,255,.65)');
+ line(c,[mx,ny+hr*.12,mx,ny+hr*.24],co.line,2);
+ const ly=ny+hr*.24,smile=clamp(p.joy*.8+.45-p.brow);
+ line(c,[mx,ly,mx-hr*.11,ly+hr*.13*smile+1,mx-hr*.25,ly+hr*(.04-.05*smile)+1],co.line,2.2);
+ line(c,[mx,ly,mx+hr*.11,ly+hr*.13*smile+1,mx+hr*.25,ly+hr*(.04-.05*smile)+1],co.line,2.2);
+ for(const s2 of [-1,1])for(let i=0;i<3;i++)oval(c,mx+s2*(mw*.45+(i%2)*4),my+i*3.4-1,1,1,co.line);
+ /* eyes */
+ const er=hr*lerp(.17,.14,g), ey=-hr*.17, ex0=face*hr*.2+hr*.1;
+ for(const s2 of [-1,1]){const ex=ex0+s2*hr*.41;
+  if(co.patch&&s2<0)oval(c,ex,ey,er*1.45,er*1.5,'rgba(255,255,255,.28)');
+  if(p.eye<.18){c.beginPath();if(p.joy>.4){c.moveTo(ex-er,ey+er*.35);c.quadraticCurveTo(ex,ey-er*.9,ex+er,ey+er*.35)}else{c.moveTo(ex-er,ey);c.quadraticCurveTo(ex,ey+er*.7,ex+er,ey)}
+    c.strokeStyle=d.coat==='midnight'||d.coat==='tan'?'#e9dccb':co.line;c.lineWidth=2.8;c.stroke()}
+  else{const oh=er*1.12*p.eye,wh=p.whale;
+    c.save();c.beginPath();c.ellipse(ex,ey,er*(1+wh*.22),oh*(1+wh*.14),0,0,TAU);
+    const dark=d.coat==='midnight'||d.coat==='tan';
+    c.fillStyle=wh>.25||dark?'#fff':'#2b1a16';c.fill();c.clip();
+    if(wh>.25||dark){const pr=er*(wh>.25?.66:.84);oval(c,ex-wh*er*.55*dir,ey+wh*1.5,pr,pr*1.06,'#2b1a16')}
+    oval(c,ex+er*.32-wh*er*.55*dir,ey-oh*.34,er*.36,er*.36,'#fff');oval(c,ex-er*.36-wh*er*.55*dir,ey+oh*.4,er*.16,er*.16,'rgba(255,255,255,.8)');
+    c.restore();c.beginPath();c.ellipse(ex,ey,er*(1+wh*.22),oh*(1+wh*.14),0,0,TAU);c.strokeStyle=co.line;c.lineWidth=1.8;c.stroke();
+    if(p.eye<.7)line(c,[ex-er*1.15,ey-oh*.8,ex,ey-oh*1.15,ex+er*1.15,ey-oh*.8],co.line,3)}
+  /* brows */
+  const b=p.brow,bx=ex,by=ey-er*1.75-Math.max(0,p.ear)*2;
+  if(co.brows)oval(c,bx-s2*b*2,by-b*1.5,er*.62,er*.4,co.brows,s2*b*-.5);
+  else if(Math.abs(b)>.12)line(c,[bx-er*.8,by+s2*b*er*-.65,bx+er*.8,by+s2*b*er*.65],co.line,2.6)}
+ if(p.joy>.3){c.globalAlpha=(p.joy-.3)*.7;for(const s2 of [-1,1])oval(c,ex0+s2*hr*.66,ey+hr*.3,hr*.13,hr*.08,'#ff8f8f');c.globalAlpha=1}
+ /* held object */
+ if(d.hold){c.save();c.translate(mx,my+mh*.6+jaw*.4);drawItem(c,d.hold,0,0,1.05,.12+Math.sin(t*(d.gnaw?14:3))*(d.gnaw?.18:.03));c.restore()}
+ c.restore();
+ c.restore();
+}
+
+function drawItem(c,kind,x,y,s,rot=0){c.save();c.translate(x,y);c.scale(s,s);c.rotate(rot);c.lineJoin='round';c.lineCap='round';
+ const o=(col='#4a2f2a',w=2.5)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke()};
+ if(kind==='shoe'){c.beginPath();c.moveTo(-24,4);c.lineTo(-22,-12);c.quadraticCurveTo(-12,-16,-6,-6);c.quadraticCurveTo(8,-8,22,0);c.quadraticCurveTo(28,6,22,8);c.lineTo(-24,8);c.closePath();c.fillStyle='#4f78b8';c.fill();o();
+  line(c,[-24,8,23,8],'#fff',4);line(c,[-7,-5,-1,-1],'#fff',2);line(c,[-2,-7,4,-3],'#fff',2)}
+ else if(kind==='sock'){c.beginPath();c.moveTo(-8,-18);c.lineTo(5,-18);c.lineTo(5,-1);c.quadraticCurveTo(18,4,16,11);c.quadraticCurveTo(6,16,-6,7);c.closePath();c.fillStyle='#fff';c.fill();o();line(c,[-7,-13,4,-13],'#e8596b',3);line(c,[-7,-8,4,-8],'#e8596b',3)}
+ else if(kind==='bone'){c.beginPath();c.moveTo(-14,-4);c.lineTo(14,-4);c.lineTo(14,4);c.lineTo(-14,4);c.closePath();c.fillStyle='#f6ead2';c.fill();o('#a88c5f');for(const[a,b]of[[-16,-6],[-16,6],[16,-6],[16,6]]){oval(c,a,b,7,7,'#f6ead2');o('#a88c5f',1.6)}line(c,[-13,0,13,0],'#f6ead2',8)}
+ else if(kind==='ball'){oval(c,0,0,13,13,'#e8596b');o('#8d2b3a');line(c,[-11,-6,0,2,11,-6],'#fff',3)}
+ else if(kind==='rope'){line(c,[-24,0,0,7,24,0],'#2f8f8b',11);line(c,[-24,0,0,7,24,0],'#cdeee9',3);for(const a of[-26,26]){oval(c,a,0,8,8,'#2f8f8b');o('#185754')}}
+ else if(kind==='treat'){oval(c,0,0,9,7,'#b4763c',.4);o('#6d431e',2)}
+ else if(kind==='sausage'){line(c,[-12,2,0,-5,12,2],'#7c2f24',13);line(c,[-12,2,0,-5,12,2],'#c2553d',9)}
+ c.restore()}
+
+/* ============================================================================
+   THE LIVING PUPPY: movement, choosing what to do, and what each act looks like
+   ========================================================================== */
+const P={u:.5,v:.7,tu:.5,tv:.7,spd:0,dir:1,phase:0,pose:{...POSE0},blink:2,act:{k:'idle',t:0,d:2},pet:0,hop:0};
+const SPOT={bed:[.13,.16],food:[.80,.30],water:[.94,.52],shoe:[.22,.93],sock:[.72,.96],toys:[.08,.66],door:[.56,.02],front:[.5,.92],potty:[.78,.55],ydoor:[.14,.05]};
+const WAKING=['idle','wander','sniff','sit','lie','yawn','beg','whine','hungry','thirsty','door','scratch','stretch'];
+const moving=()=>hyp(P.tu-P.u,(P.tv-P.v)*.5)>.012;
+function goTo(u,v,spd=.2){P.tu=clamp(u,0,1);P.tv=clamp(v,0,1);P.spd=spd}
+function halt(){P.tu=P.u;P.tv=P.v}
+function setAct(k,d=3,x={}){P.act={k,t:0,d,...x};if(k!=='sniffC')halt()}
+const asleep=()=>P.act.k==='sleep';
+const busy=()=>T||E||W||mode==='finale';
+const threshold=()=>1+TUNE.house.holdBonus*S.sk.house/100;
+const holdingShoe=()=>P.act.k==='shoe';
+
+function sniffCircle(d){setAct('sniffC',d,{cu:clamp(P.u,.15,.85),cv:clamp(P.v,.3,.8)});
+ if(loc==='home')hint('potty','Nose to the floor, going round in circles: {n} needs to go. Tap Outside!')}
+function sleep(where){setAct('sleep',999,{zz:0});if(where==='bed')goTo(SPOT.bed[0],SPOT.bed[1],.22);snd.play('yawn')}
+function wake(){const b=yb(TUNE.bladderAfter.wake);if(S.need.tired<.6)need('bladder',b);P.act={k:'stretch',t:0,d:1.8};halt();snd.play('yawn')}
+
+function decide(){
+ const n=S.need,h=S.hb,tr=S.tr,home=loc==='home';
+ if(n.tired>=1.15){sleep(home?'bed':'');note('{n} flopped down, completely worn out.');return}
+ if(n.bladder>=threshold()){sniffCircle(lerp(9,13,S.sk.house/100));return}
+ if(home&&S.food>0&&n.hunger>.45){setAct('eat',5);goTo(...SPOT.food,.26);return}
+ if(home&&S.water>0&&n.thirst>.45){setAct('drink',3.5);goTo(...SPOT.water,.24);return}
+ const sg=TUNE.signAt, tired=n.tired>.68, wired=n.tired>.88;
+ const o={idle:2.2,wander:2.6,sniff:1.2,sit:1,lie:.5+tr.calm/55+(tired?3:0)};
+ if(n.bladder>sg*threshold()){o.sniffC=5*n.bladder;if(home&&S.sk.house>22)o.door=S.sk.house/7}
+ if(home&&n.hunger>sg)o.hungry=7*n.hunger;
+ if(home&&n.thirst>sg&&S.water<=0)o.thirsty=7*n.thirst;
+ if(tired){o.yawn=7;o.sleep=(n.tired-.6)*(wired?5:12)*(.5+tr.calm/100);o.idle=.5;o.wander=.5}
+ if(wired){o.zoom=4;o.nip=1+h.nip/12;o.bark=h.bark/30}
+ if(n.bored>.55){o.bow=3*n.bored;o.zoom=(o.zoom||0)+1;o.bark=(o.bark||0)+h.bark/22*n.bored;if(home){o.shoe=h.chew/13*n.bored}o.bring=2}
+ if(n.chew>.55){if(S.toyOut>0)o.chewToy=12*n.chew;else if(home)o.shoe=(o.shoe||0)+2+h.chew/9*n.chew}
+ if(n.lonely>.55){o.beg=5*n.lonely;o.whine=2*n.lonely+h.bark/30;o.jump=h.jump/11*n.lonely}
+ if(n.coat>.6)o.scratch=4*n.coat;
+ if(tr.calm<32){o.zoom=(o.zoom||0)+1.2;o.bark=(o.bark||0)+.8}
+ if(tr.conf<32)o.cower=1;
+ if(tr.trust>62)o.beg=(o.beg||0)+.8;
+ if(h.chew>55&&home)o.shoe=(o.shoe||0)+.8;
+ if(S.toyOut>0)o.chewToy=(o.chewToy||0)+1.2+(35-Math.min(35,h.chew))/15;
+ if(loc==='yard'){o.sniff+=2;o.chase=.6+n.bored}
+ start(wpick(o))}
+
+function start(k){
+ const tr=S.tr, far=tr.trust<38;
+ const ru=()=>rnd(.1,.9), rv=()=>far?rnd(.05,.55):rnd(.3,.95);
+ switch(k){
+  case'idle':setAct('idle',rnd(1.5,3.5));break;
+  case'wander':setAct('wander',rnd(3,5));goTo(ru(),rv(),.13);break;
+  case'sniff':setAct('sniff',rnd(3,5));goTo(ru(),rv(),.07);break;
+  case'sit':setAct('sit',rnd(3,5));break;
+  case'lie':setAct('lie',rnd(5,9));break;
+  case'sniffC':sniffCircle(rnd(3,4.5));break;
+  case'door':setAct('door',rnd(6,9));goTo(SPOT.door[0],.08,.25);hint('door','{n} is waiting at the door and looking at you. That means “let me out”.');break;
+  case'hungry':setAct('hungry',6);goTo(SPOT.food[0]-.07,SPOT.food[1]+.06,.2);hint('hungry','Nosing the empty bowl and licking {his} lips: {n} is hungry.');break;
+  case'thirsty':setAct('thirsty',6);goTo(SPOT.water[0]-.08,SPOT.water[1]+.05,.18);hint('thirsty','Panting beside a dry bowl: {n} is thirsty.');break;
+  case'yawn':setAct('yawn',2.6);snd.play('yawn');hint('tired','Big yawns and heavy eyes: {n} is getting tired. Bed helps.');break;
+  case'sleep':sleep(loc==='home'&&tr.calm>30?'bed':'');break;
+  case'zoom':setAct('zoom',rnd(3,5));goTo(ru(),rnd(.2,.95),.75);if(S.need.tired>.88)hint('wired','Wild zoomies and snapping: {n} is overtired, like a toddler past bedtime. Tap Bed.');break;
+  case'nip':setAct('nip',4);goTo(rnd(.35,.65),1,.35);hint('nip',S.need.tired>.75?'Nipping and frantic means overtired. Bed, not play.':'Those sharp teeth! Give {n} something to chew instead. Fussing over {him} now rewards it.');break;
+  case'bark':setAct('bark',rnd(2.5,3.5));hint('bark','Barking at you. Reward the quiet moment after, never the noise.');break;
+  case'bow':setAct('bow',3.5);goTo(rnd(.3,.7),rnd(.65,.95),.3);snd.play('yip');hint('bored','Bottom up, tail going: that is a play bow. {n} is bored. Tap Play.');break;
+  case'bring':setAct('bring',5,{got:false});goTo(...SPOT.toys,.3);break;
+  case'shoe':{const it=Math.random()<.65?'shoe':'sock';setAct('shoe',15,{item:it,got:false});goTo(...SPOT[it],.2);break}
+  case'chewToy':setAct('chewToy',rnd(8,12));break;
+  case'beg':setAct('beg',rnd(4,6));goTo(rnd(.35,.65),far?.6:.95,.2);hint('lonely','Sitting close, head tilted, eyes on you: {n} wants company. Stroke {him}, train or play.');break;
+  case'whine':setAct('whine',3);snd.play('whine');break;
+  case'jump':setAct('jump',4);goTo(rnd(.4,.6),1,.4);hint('jump','Jumping up! Ignore it or ask for Sit. Reward four paws on the floor.');break;
+  case'scratch':setAct('scratch',3);hint('coat','Scratching and grubby: {n} could do with a brush.');break;
+  case'cower':setAct('cower',3);goTo(rnd(.02,.2),rnd(.05,.3),.2);break;
+  case'chase':setAct('chase',rnd(4,6));goTo(ru(),rnd(.05,.4),.55);break;
+  default:setAct('idle',2)}}
+
+function updateAct(dt){
+ const a=P.act,n=S.need;a.t+=dt;
+ const there=!moving();
+ switch(a.k){
+  case'sniffC':{const w=a.t*2.6;P.tu=a.cu+Math.cos(w)*.07;P.tv=a.cv+Math.sin(w)*.12;P.spd=.2;
+    if(a.t>a.d){setAct('squat',2.6,{poo:Math.random()<.3});}break}
+  case'squat':if(a.t>a.d){pottied(a.poo);setAct('idle',2.2)}return;
+  case'door':if(there&&a.t>1&&!a.said){a.said=1;snd.play(Math.random()<.5?'whine':'yip')}break;
+  case'eat':if(there){if(S.food<=0){a.d=0;break}a.eat=(a.eat||0)+dt;if(!a.snd||a.eat>a.snd){a.snd=a.eat+.9;snd.play('crunch')}
+      if(a.eat>2.2){S.food=0;need('hunger',-.8);need('bladder',TUNE.bladderAfter.meal);need('thirst',.12);cnt('meals');setAct('idle',1.5);return}a.d=a.t+1}break;
+  case'drink':if(there){a.eat=(a.eat||0)+dt;if(!a.snd||a.eat>a.snd){a.snd=a.eat+.7;snd.play('lap')}
+      if(a.eat>1.1){S.water=Math.max(0,S.water-.34);need('thirst',-.7);need('bladder',TUNE.bladderAfter.drink);setAct('idle',1);return}a.d=a.t+1}break;
+  case'sleep':if(there){if(!a.snd||a.t>a.snd){a.snd=a.t+2.4;snd.play('snore');float('z','#dfe6ff')}
+      if(n.tired<=.04){wake();note('{n} is awake and stretching. After a nap, puppies usually need to go out.',5);return}}a.d=a.t+1;break;
+  case'bark':if(!a.snd||a.t>a.snd){a.snd=a.t+.75;snd.play('bark');float('Woof!')}break;
+  case'zoom':if(there)goTo(rnd(.05,.95),rnd(.15,.95),.75);break;
+  case'jump':if(there&&(!a.snd||a.t>a.snd)){a.snd=a.t+1.1;snd.play('yip')}break;
+  case'nip':if(there&&(!a.snd||a.t>a.snd)){a.snd=a.t+1;snd.play('chew');float('nip!','#ffd0d0')}break;
+  case'bring':if(!a.got&&there){a.got=true;goTo(rnd(.4,.6),.9,.28);a.t=0}else if(a.got&&there)a.bowing=true;break;
+  case'chase':if(there)goTo(rnd(.05,.95),rnd(.05,.45),.55);break;
+  case'shoe':if(!a.got&&there){a.got=true;a.t=0;S.cnt.shoes=(S.cnt.shoes||0)+1;snd.play('chew');goTo(rnd(.15,.85),rnd(.35,.85),.22);note('{n} has your '+a.item+'! Call “Leave it” (under Train), or swap it with Chew.',6)}
+    else if(a.got){if(there&&(!a.snd||a.t>a.snd)){a.snd=a.t+.8;snd.play('chew')}if(a.t>12){habit('chew',6);need('chew',-.35);need('bored',-.2);cnt('shoeChewed')}}break;
+  case'chewToy':need('chew',-dt*.16);need('bored',-dt*.015);habit('chew',-dt*.09);if(S.toyOut>0)S.toyOut-=dt;
+    if(!a.snd||a.t>a.snd){a.snd=a.t+1.3;snd.play('chew')}if(n.chew<.05&&a.t>6)a.d=0;break;
+  case'tug':need('bored',-dt*.07);if(!a.snd||a.t>a.snd){a.snd=a.t+.9;snd.play('soft')}
+    if(a.t>a.d){endPlay();return}break;
+  case'fetch':fetchStep(dt);return;
+  case'greetBed':if(there&&a.t>2.5){setAct('idle',1)}break;
+ }
+ /* a bowl beats loafing: no need to wait for the current mood to end */
+ if(loc==='home'&&!busy()&&a.t>1.2&&['idle','wander','sit','lie','sniff'].includes(a.k)&&(S.water>0&&n.thirst>.6||S.food>0&&n.hunger>.55))a.d=0;
+ if(a.t>a.d&&a.k!=='sniffC'){if(!busy())decide();else setAct('idle',1)}}
+
+function pottied(poo){
+ S.need.bladder=0;
+ if(loc==='home'||loc==='vet'){S.mess.push({u:P.u,v:P.v,poo});if(S.mess.length>4)S.mess.shift();
+   skill('house',TUNE.house.accident);cnt('accident');S.last.accident=now;S.potty=null;
+   note(C('accident')<3?'Oh. An accident. No fuss: tap it to clean up. Next time watch for the sniffing and circling.':'An accident indoors. Clean it up and watch {him} more closely.',6,3)}
+ else{S.potty={t:0};snd.play('soft');if(S.tut>=TUT.length)hint('pay','Finished! Press Good! straight away.',4)}}
+
+/* ---------- the pose each moment calls for ---------- */
+const TP={};
+function poseTarget(){
+ const a=P.act,n=S.need,t=a.t,p=Object.assign(TP,POSE0),tr=S.tr,there=!moving();
+ p.walk=there?0:1;
+ p.tail=clamp((tr.conf-45)/80+(tr.trust-45)/100+.15,-.45,.7);
+ p.ear=clamp((tr.conf-50)/100,-.35,.3);
+ p.wag=tr.trust>55?.25:0;
+ if(n.tired>.65&&a.k!=='zoom'&&a.k!=='nip'){p.eye=.6;p.ear-=.3;p.tail-=.2;p.wag=0}
+ if(n.thirst>.75){p.mouth=.3;p.tongue=.7}
+ switch(a.k){
+  case'wander':break;
+  case'sniff':p.down=.9;p.tail+=.2;break;
+  case'sniffC':p.down=1;p.tail=.55;p.wag=0;if((t%3.2)>2.5){p.down=.15;p.turn=-.8;p.brow=.4}break;
+  case'squat':p.squat=1;p.tail=.75;p.ear=-.3;p.brow=.25;p.wag=0;p.walk=0;break;
+  case'door':if(there){p.sit=1;p.brow=.8;p.ear=.5;p.tilt=Math.sin(t*1.4)*.35;p.turn=0;p.mouth=(t%2.4)<.5?.3:0;p.wag=.2}break;
+  case'eat':if(there){p.down=1;p.mouth=Math.abs(Math.sin(t*11))*.3;p.wag=.5;p.tail=.4}break;
+  case'drink':if(there){p.down=1;p.mouth=.25;p.tongue=Math.abs(Math.sin(t*10));p.ear=-.1}break;
+  case'hungry':if(there){if((t%2.6)<1.2){p.down=1}else{p.tilt=.4;p.ear=.4;p.brow=.5;p.tongue=(t%1.3)<.3?.45:0;p.sit=1;p.wag=.3}}break;
+  case'thirsty':if(there){p.down=(t%3)<1?1:0;p.mouth=.45;p.tongue=.8;p.brow=.4;p.ear=-.3}break;
+  case'sit':p.sit=1;break;
+  case'lie':p.lie=1;p.eye=n.tired>.6?.5:.95;break;
+  case'sleep':if(there){p.lie=1;p.down=1;p.eye=0;p.ear=-.15;p.tail=-.4;p.wag=0;p.mouth=0;p.tongue=0}break;
+  case'stretch':p.bow=t<1.2?1:0;p.eye=.4;p.mouth=t>.4&&t<1.2?.7:0;break;
+  case'yawn':p.sit=1;if(t>.5&&t<1.9){p.mouth=1;p.tongue=.35;p.eye=0;p.ear=-.55;p.tilt=-.18}else p.eye=.45;break;
+  case'zoom':p.mouth=.55;p.tongue=1;p.ear=-.55;p.tail=.3;p.wag=.8;p.wagSpd=18;p.whale=n.tired>.88?.5:0;break;
+  case'nip':p.mouth=there?((t*2.2)%1<.5?.9:0):.4;p.crouch=.35;p.tail=.8;p.wag=.9;p.wagSpd=20;p.brow=-.7;p.ear=-.3;p.whale=.35;p.jump=there&&(t%1.4)<.3?.45:0;break;
+  case'bark':p.mouth=(t%.75)<.22?1:.1;p.ear=.7;p.tail=.75;p.jump=(t%.75)<.2?.15:0;p.brow=-.3;break;
+  case'bow':if(there){p.bow=1;p.tail=1;p.wag=1;p.wagSpd=15;p.ear=.8;p.mouth=.5;p.tongue=.6;p.joy=.5}break;
+  case'bring':if(a.got){p.wag=.9;p.tail=.7;p.ear=.5;if(there){p.bow=(t%3)<2?1:0}}else p.down=there?1:0;break;
+  case'shoe':if(a.got){p.wag=.6;p.tail=.6;p.ear=.3;if(there){p.lie=1;p.down=.35;p.whale=.3}}else{p.down=.8}break;
+  case'chewToy':p.lie=1;p.down=.3+Math.sin(t*5)*.05;p.eye=.6;p.wag=.2;p.ear=-.05;break;
+  case'beg':if(there){p.sit=1;p.tilt=Math.sin(t*1.1)>0?.75:-.55;p.ear=.6;p.wag=.4;p.brow=.45;p.tail=.3}break;
+  case'whine':p.sit=1;p.brow=1;p.mouth=.3+Math.sin(t*9)*.15;p.tilt=-.3;p.down=-.15;p.ear=-.3;break;
+  case'jump':if(there){p.jump=(t%1.1)<.75?1:0;p.mouth=.6;p.tongue=.8;p.joy=.6}p.wag=1;p.wagSpd=18;p.tail=.8;p.ear=.6;break;
+  case'scratch':p.sit=1;p.scratch=1;p.tilt=.55;p.eye=.2;p.ear=-.3;break;
+  case'cower':p.crouch=1;p.ear=-1;p.tail=-1;p.whale=.8;p.brow=1;p.shake=.3;p.wag=0;if((t%1.6)<.35)p.tongue=.5;break;
+  case'chase':p.mouth=.5;p.tongue=.7;p.tail=.8;p.wag=.3;p.ear=.5;break;
+  case'tug':p.bow=.8;p.tail=.9;p.wag=1;p.wagSpd=16;p.ear=-.2;p.crouch=.2+Math.sin(t*9)*.15;p.brow=-.3;p.tilt=Math.sin(t*12)*.22;p.turn=0;break;
+  case'fetch':p.mouth=.3;p.tail=.8;p.wag=.7;p.ear=.5;break;
+  case'happy':p.joy=1;p.wag=1;p.wagSpd=14;p.tail=.8;p.ear=.5;p.mouth=.5;p.tongue=.75;p.sit=a.sit?1:0;break;
+  case'leanin':p.sit=1;p.eye=0;p.joy=1;p.tilt=.45;p.wag=.7;p.tail=.3;p.ear=-.2;break;
+  case'roll':p.lie=1;p.roll=1;p.joy=1;p.eye=0;p.mouth=.5;p.tongue=.8;p.wag=1;p.tail=.4;break;
+  case'greet':p.sit=a.sit?1:0;p.wag=.9;p.wagSpd=12;p.tail=.7;p.ear=.4;p.mouth=.35;p.tongue=.5;break;
+  case'train':trainPose(p,a);break;
+  case'social':socialPose(p,a);break;
+ }
+ if(n.coat>.75&&a.k==='idle'&&(t%3)<.8){p.sit=1;p.scratch=1;p.tilt=.4}
+ return p}
+
+/* ============================================================================
+   CARING
+   ========================================================================== */
+function interrupt(){if(asleep()){if(S.need.tired>.45)cnt('woken');wake()}}
+function doFood(){if(loc!=='home'){note('The food bowl is indoors.');return}
+ if(S.food>0){note('There is already food in the bowl.');return}
+ S.food=1;snd.play('pour');tutEvent('food');
+ if(asleep()){note('The meal will wait. Let sleeping puppies lie.');return}
+ if(busy())return;
+ if(S.need.hunger<.3){setAct('eat',0);setAct('sniff',2.5);goTo(SPOT.food[0]-.05,SPOT.food[1]+.05,.2);note('{n} sniffs it and wanders off. Not hungry yet.')}
+ else{setAct('eat',5);goTo(...SPOT.food,.3)}}
+function doWater(){if(loc!=='home'){note('The water bowl is indoors.');return}
+ if(S.water>=.99){note('The water is already fresh and full.');return}
+ S.water=1;snd.play('pour');cnt('water');tutEvent('water');if(!asleep()&&!busy()&&S.need.thirst>.3){setAct('drink',3.5);goTo(...SPOT.water,.28)}}
+function move(to){
+ if(W||E){return}
+ T=null;closeCues();interrupt();snd.play('door');actors=[];
+ fade={t:0,mid:()=>{loc=to;tool=null;B.st='off';
+   if(to==='yard'){P.u=.18;P.v=.2;setAct('wander',2);goTo(rnd(.45,.8),rnd(.45,.8),.22);
+     if(S.need.bladder>.3){setAct('sniff',rnd(2,3.2),{toPotty:true});goTo(...SPOT.potty,.2)}}
+   else{P.u=SPOT.door[0];P.v=.12;setAct('wander',2);goTo(.5,.7,.2)}
+   renderBar()}};
+ if(fast){fade.mid();fade=null}}
+function doBed(){
+ if(loc!=='home'){note('The bed is indoors.');return}
+ if(asleep()){note('Shh. {n} is asleep.');return}
+ T=null;closeCues();S.toyOut=0;
+ if(S.need.tired>=.42){sleep('bed');note('{n} circles once and settles.');cnt('settled');trait('calm',.6)}
+ else{setAct('greetBed',4);goTo(...SPOT.bed,.22);note('{n} isn’t sleepy yet.')}}
+function doToy(){
+ if(asleep()){note('Shh. {n} is asleep.');return}
+ S.toyOut=40;snd.play('squeak');
+ if(T&&T.ctx==='life')T=null;
+ if(holdingShoe()){cnt('traded');habit('chew',-2);note('Good swap: {n} trades your things for the chew bone.')}
+ if(!busy()){setAct('chewToy',rnd(9,12));if(S.need.chew<.2&&S.need.bored<.4){setAct('chewToy',4)}}}
+function doPlay(kind){
+ if(asleep()){note('Shh. {n} is asleep.');return}
+ if(S.need.tired>.95){note('{n} is too tired to play properly. Bed first.');start('nip');return}
+ T=null;closeCues();
+ if(kind==='tug'){setAct('tug',6);goTo(.5,.85,.5);snd.play('squeak')}
+ else{B={st:'air',t:0,u0:.5,v0:1,u1:P.u<.5?rnd(.7,.95):rnd(.05,.3),v1:rnd(.15,.6),u:.5,v:1,z:0};snd.play('throw');setAct('fetch',20,{st:'watch'})}}
+function fetchStep(dt){const a=P.act;
+ if(a.st==='watch'&&a.t>.35){a.st='chase';goTo(B.u1,B.v1,.6)}
+ else if(a.st==='chase'&&!moving()&&B.st==='ground'){a.st='back';B.st='held';snd.play('squeak');
+   const good=S.sk.come>35||Math.random()<.4+S.tr.trust/200;a.good=good;
+   if(good)goTo(.5,.92,.4);else{goTo(rnd(.1,.9),rnd(.1,.4),.45);note('{n} would rather keep the ball. Teaching “come” helps.')}}
+ else if(a.st==='back'&&!moving()){B.st='off';endPlay()}
+ if(a.t>a.d){B.st='off';endPlay()}}
+function endPlay(){
+ const m=S.need.tired>.8?.4:1;
+ need('bored',-.3);need('lonely',-.15);need('tired',.05);need('bladder',TUNE.bladderAfter.play);need('thirst',.04);
+ trait('trust',.35*m);trait('soc',.25*m);trait('conf',.3*m);cnt('play');
+ setAct('happy',1.6);float('♥','#ff9aa8');
+ if(S.need.tired>.8)hint('playtired','{n} is flagging. Short games, then rest.')}
+
+let brushAcc=0;
+function brush(px){if(asleep())return;S.need.coat=clamp(S.need.coat-px/1400,0,1.5);brushAcc+=px;
+ if(brushAcc>90){brushAcc=0;snd.play('pat');float(pick(['✨','✨','♥']),'#fff');need('lonely',-.03);
+   if(S.seen.brushes===undefined)S.seen.brushes=0;S.seen.brushes++;
+   if((S.today.brush||0)<14){trait('trust',.18);trait('calm',.16)}cnt('brush');
+   if(!busy())setAct(S.tr.trust<34&&Math.random()<.3?'scratch':'leanin',1.4)}}
+
+function pet(){
+ const a=P.act;
+ if(asleep()){P.pet++;if(P.pet>2){P.pet=0;wake();cnt('woken');note('You woke {him}. Puppies need a lot of sleep.')}else float('z','#dfe6ff');return}
+ if(E){comfort();return}
+ if(a.k==='bark'||a.k==='whine'){habit('bark',5);cnt('fedBad');float('noted: noise gets attention','#ffd0d0');return}
+ if(a.k==='jump'){habit('jump',5);cnt('fedBad');float('jumping pays!','#ffd0d0');return}
+ if(a.k==='nip'){habit('nip',5);cnt('fedBad');snd.play('chew');float('nip!','#ffd0d0');note('Hands near a nipping puppy just make a game of it.');return}
+ if(a.k==='sniffC'||a.k==='squat'||a.k==='eat'||a.k==='fetch'||a.k==='train')return;
+ tutEvent('pet');
+ if(now-lastTouch<1.2)return;lastTouch=now;snd.play('pat');
+ if(S.tr.trust<24){setAct('cower',1.8);note('{n} flinches. Go gently; trust comes back with time and kindness.');trait('trust',.5);return}
+ float('♥','#ff9aa8');need('lonely',-.12);
+ if((S.today.pet||0)<16){trait('trust',.3);trait('soc',.1)}cnt('pet');
+ if(a.k==='shoe'){return}
+ setAct(S.tr.trust>68&&Math.random()<.35?'roll':S.tr.trust<34?'sit':'leanin',2.2)}
+
+function scold(){
+ snd.play('soft');float('NO!','#ff8a8a');
+ const a=P.act;cnt('scold');
+ trait('trust',TUNE.scoldTrust);trait('conf',TUNE.scoldConf);trait('calm',-2);
+ if(E){E.fear=clamp(E.fear+.25);return}
+ if(T){skill(T.cue==='leash'?'leash':T.cue,-2);T=null}
+ let msg='{n} shrinks away. {He} can’t tell what that was for, only that you are scary.';
+ if(S.last.accident&&now-S.last.accident<30)msg='{n} has no idea this is about the puddle. Scolding after an accident teaches nothing and costs trust.';
+ if(a.k==='squat'||a.k==='sniffC'){skill('house',-3);msg='Now {n} thinks going in front of you is dangerous, and may sneak off to do it.'}
+ note(msg,6,3);
+ if(!W){const stop=a.k!=='squat';if(stop){if(asleep())wake();setAct('cower',3.5)}}}
+
+function clean(i){S.mess.splice(i,1);snd.play('pat');float('✨');cnt('cleaned')}
+
+/* ---------- the Good! button: a marker word and a treat ---------- */
+function reward(){
+ snd.play('good');float('Good!','#ffd54a');cnt('treats');need('hunger',-.012);
+ if(S.potty&&S.potty.t<TUNE.house.lateWindow){const on=S.potty.t<=TUNE.house.window;
+   skill('house',on?TUNE.house.onTime:TUNE.house.late);cnt(on?'pottyGood':'pottyLate');trait('trust',on?.8:.3);S.potty=null;
+   float(on?'Perfect timing!':'A bit late…',on?'#9df0c0':'#fff');setAct('happy',1.6,{sit:true});
+   if(!on)note('Late rewards teach very little. Catch the moment {he} finishes.');
+   tutEvent('paid');return}
+ if(P.act.k==='squat'){S.need.bladder=.45;cnt('interrupted');setAct('happy',1.5);note('Too soon: {n} stopped to get the treat. Wait until {he} finishes.');return}
+ if(T){trainReward();return}
+ if(E){socialReward();return}
+ if(W){walkReward();return}
+ freeReward()}
+function freeReward(){
+ const a=P.act,L=S.last,fresh=k=>{const ok=!L[k]||now-L[k]>9;L[k]=now;return ok};
+ const bad=(h,v,msg)=>{habit(h,v);cnt('fedBad');float('rewarded the wrong thing','#ffd0d0');note(msg,5,2)};
+ if(asleep())return;
+ if(a.k==='bark')return bad('bark',8,'{n} just learned that barking earns treats. Wait for quiet.');
+ if(a.k==='whine')return bad('bark',5,'Treats for whining teach more whining.');
+ if(a.k==='jump')return bad('jump',8,'{n} just learned that jumping up earns treats.');
+ if(a.k==='nip')return bad('nip',8,'A treat now rewards the nipping.');
+ if(a.k==='shoe')return bad('chew',8,'{n} just learned that grabbing your things earns treats.');
+ if(a.k==='zoom')return bad('jump',3,'Rewarding the frenzy feeds the frenzy.');
+ if(a.k==='cower'){if(fresh('comfort'))trait('trust',.6);return}
+ if(a.k==='chewToy'&&fresh('gToy')){habit('chew',-6);trait('calm',1.5);float('yes, chew THAT','#9df0c0')}
+ else if(a.k==='lie'&&fresh('gLie')){trait('calm',2);habit('bark',-4);habit('jump',-2);float('nice and calm','#9df0c0')}
+ else if((a.k==='sit'||a.k==='beg')&&fresh('gSit')){skill('sit',2.2);habit('jump',-4);trait('calm',.6);float('lovely sit','#9df0c0')}
+ else if(a.k==='door'&&fresh('gDoor')){skill('house',1.5)}
+ else if(fresh('gStand')){habit('jump',-1.5);habit('bark',-1.5);trait('trust',.25)}
+ setAct('happy',1.2)}
+
+/* ============================================================================
+   TRAINING. Say the cue, watch, mark the moment.
+   ========================================================================== */
+const CUE={sit:'Sit',stay:'Stay',come:'Come',leave:'Leave it'};
+const word=v=>v<12?'doesn’t know it yet':v<30?'just starting':v<60?'sometimes':v<85?'usually':'reliable';
+function openCues(){if(asleep()){note('Shh. {n} is asleep. Training works best after a nap.');return}cuesOpen=true;renderBar();
+ hint('cues','Say a cue once, watch {him}, and press Good! the moment {he} does it.',3)}
+function closeCues(){if(cuesOpen){cuesOpen=false;renderBar()}}
+const sessionLimit=()=>Math.round(yb(TUNE.train.sessionReps));
+
+function cue(c){
+ if(W){walkCue(c);return}
+ if(E){note('Let {n} concentrate on what’s in front of {him}.');return}
+ if(asleep()){note('Shh. {n} is asleep.');return}
+ const a=P.act;
+ if(a.k==='squat'){note('Give {him} a second…');return}
+ if(T&&!T.done&&T.cue===c&&T.t<2.5){skill(c,-TUNE.train.nagPenalty);cnt('nag');float(CUE[c]+'?','#ffd0d0');note('Say it once, then wait. Repeating a cue teaches {him} to ignore it.');return}
+ snd.play('cue');float('“'+CUE[c]+'!”');
+ if(now-lastCue.t>35)sess=0;lastCue={c,t:now};sess++;
+ const life=(a.k==='shoe')?'shoe':(a.k==='jump'||a.k==='bark'||a.k==='zoom'||a.k==='nip'||a.k==='chase')?a.k:'';
+ const n=S.need,sk=S.sk[c];
+ let p=.3+sk*.0072+(S.tr.trust-40)*.002;
+ if(n.tired>.75)p-=.2;if(n.bladder>.8)p-=.15;if(n.bored>.8||n.hunger>1)p-=.1;
+ if(life)p=.06+sk*.0092;
+ if(sess>sessionLimit())p-=.25;
+ const right=Math.random()<clamp(p,.04,.98);
+ const o={sniff:1.6,stare:1.6,lie:c==='sit'||c==='stay'?.8:0,jump:S.hb.jump/45,bark:S.hb.bark/50};
+ for(const k in S.wrong[c])o[k]=(o[k]||0)+Math.min(4,S.wrong[c][k])*1.4;
+ if(c==='come')o.lie=o.jump=0;
+ if(c==='leave'){for(const k in o)o[k]=0;o.grab=1}
+ let think=lerp(1.5,.35,sk/100)*rnd(.8,1.25)+(n.tired>.75?.6:0);
+ T={cue:c,t:0,think,resp:right?'right':wpick(o),done:false,land:null,life,doAt:0,brk:lerp(1.6,9,sk/100)*rnd(.8,1.3),need:1+sk*.04,q:0};
+ if(life==='shoe'){T.ctx='life'}
+ const prev=a;
+ P.act={k:'train',t:0,d:999,prev};
+ if(life==='shoe')P.act.item=prev.item;else halt();
+ if(c==='leave'&&!life){T.treat={u:P.u<.5?P.u+.3:P.u-.3,v:clamp(P.v+.05,.3,.9)};T.think=rnd(.9,1.3);goTo(lerp(P.u,T.treat.u,.55),T.treat.v,.13)}
+ if(c==='come'){T.spot={u:P.u<.5?.74:.26,v:1}}}
+
+function trainStep(dt){
+ if(!T)return;T.t+=dt;const c=T.cue;
+ if(T.done){if(T.t>T.doneAt+1.3){T=null;setAct('idle',2.5)}return}
+ if(!T.doAt){
+   if(T.t>=T.think){T.doAt=T.t;
+     if(T.resp==='right'){if(c==='come')goTo(T.spot.u,T.spot.v,lerp(.22,.5,S.sk.come/100));
+       else T.land=T.t+(c==='leave'?.35:.45);if(c==='leave'||T.life==='shoe'||c==='stay')halt()}
+     else if(T.resp==='grab'&&T.treat)goTo(T.treat.u,T.treat.v,.3);
+     else if(T.resp==='sniff'&&!T.life)goTo(clamp(P.u+rnd(-.2,.2),.05,.95),clamp(P.v-rnd(.05,.25),0,1),.07);
+     else if(T.resp==='bark')snd.play('bark');}
+   return}
+ if(T.resp==='right'){
+   if(c==='come'){if(T.land==null&&!moving()){T.land=T.t;snd.play('yip')}}
+   if(c==='stay'){if(T.land!=null&&!T.broke&&T.t-T.land>T.brk){T.broke=T.t;goTo(clamp(P.u+rnd(-.15,.15),0,1),.95,.18)}
+      if(T.broke&&T.t-T.broke>2)finishTry(false)}
+   else if(T.land!=null&&T.t-T.land>3.6)finishTry(false)}
+ else{
+   if(T.resp==='grab'&&!T.ate&&T.treat&&!moving()){T.ate=T.t;snd.play('crunch');T.treat=null}
+   if(T.t-T.doAt>3.4)finishTry(false)}
+ if(T&&T.t>12)finishTry(false)}
+
+function finishTry(rewarded){
+ if(!T||T.done)return;
+ const c=T.cue;
+ if(!rewarded){
+   if(T.resp==='right'&&T.land!=null){skill(c,c==='stay'&&!T.broke?1:.6);if(!S.seen.unpaid){S.seen.unpaid=1;note('{n} did it, but heard nothing back. Press Good! when {he} gets it right.')}}
+   if(T.life==='shoe'){if(T.resp!=='right'){note('{n} ignored you and kept it. “Leave it” needs more practice.');P.act={k:'shoe',t:0,d:14,item:P.act.item,got:true};T=null;return}
+      cnt('lifeWin')}
+   T=null;setAct('idle',2);return}
+ T.done=true;T.doneAt=T.t}
+
+function trainReward(){
+ const c=T.cue,TR=TUNE.train;
+ if(T.done)return;
+ if(T.treat&&T.ate)T.treat=null;
+ let q=0,early=false;
+ if(T.resp==='right'){
+   if(T.land!=null&&T.t>=T.land-.35){
+     const d=Math.max(0,T.t-T.land);
+     if(c==='stay'){if(T.broke)q=0;else if(d<T.need){q=clamp(.2+d/T.need*.6,.2,.75);early=d<T.need*.7}else q=1}
+     else q=d<=TR.perfect?1:d<=TR.window?lerp(1,.35,(d-TR.perfect)/(TR.window-TR.perfect)):.12}
+   else if(c==='come'&&T.doAt&&hyp(P.tu-P.u,P.tv-P.v)<.12)q=.6}
+ if(q<=0){
+   const w=T.resp!=='right'?T.resp:(T.broke?'jump':'stare');
+   S.wrong[c][w]=(S.wrong[c][w]||0)+1;skill(c,-TR.wrongPenalty);cnt('wrongReward');
+   if(w==='jump')habit('jump',3);if(w==='bark')habit('bark',4);
+   float('wrong moment','#ffd0d0');
+   const what={sniff:'sniffing the floor',stare:'doing nothing',lie:'lying down',jump:'getting up and jumping',bark:'barking',grab:'grabbing it'}[w];
+   note(!T.doAt?'Too soon: {n} hadn’t done anything yet. Wait and watch.':'You rewarded '+what+'. {n} will try that again.',5,2);
+   if(T.life==='shoe')habit('chew',6);
+   finishTry(true);setAct('happy',1.2);return}
+ const n=S.need,today=S.today['rep_'+c]||0;
+ const rest=n.tired<.55?1:n.tired<.8?.55:.22;
+ const focus=sess>sessionLimit()?.25:1;
+ const daily=today<TR.dailyFull?1:today<TR.dailyFull*2?.5:.2;
+ const trust=.6+S.tr.trust/100*.65;
+ const gain=TR.rate*q*rest*focus*daily*trust*(T.life?1.6:1);
+ skill(c,gain);cnt('rep_'+c);cnt('reps');
+ for(const k in S.wrong[c])S.wrong[c][k]*=.65;
+ trait('trust',.35*q);trait('conf',.45*q);need('bored',-.06);need('lonely',-.05);need('tired',.018);
+ if(today<6)trait('calm',.25*q);
+ float(q>=.99?'Perfect timing!':early?'a bit quick':q>.6?'Good timing':'late…',q>.6?'#9df0c0':'#fff');
+ if(early)note('Let {him} hold the stay a moment longer before you reward.');
+ else if(q<.6&&c!=='stay')note('A bit late. Mark it the instant {he} does it.');
+ if(focus<1){note('{n}’s attention has gone. Short sessions work best; finish here.');setAct('yawn',2.5);T=null;return}
+ if(rest<.5)hint('tiredlearn','A tired puppy learns very little. Try again after a nap.');
+ if(T.life==='shoe'){habit('chew',-9);cnt('lifeWin');note('“Leave it” worked for real. Good dog!',5,2)}
+ if(T.life==='jump'&&c==='sit'){habit('jump',-9);cnt('lifeWin')}
+ if((T.life==='bark')){habit('bark',-6);cnt('lifeWin')}
+ if(T.treat)T.treat=null;
+ T.q=q;finishTry(true)}
+
+function trainPose(p,a){
+ p.ear=.45;p.wag=.3;p.tail=.3;p.walk=moving()?1:0;
+ if(!T)return;
+ const c=T.cue;
+ if(T.done){if(T.q>0){p.joy=1;p.wag=1;p.wagSpd=14;p.tail=.8;p.mouth=.4;p.tongue=.6;p.sit=c==='sit'||c==='stay'?1:0}else{p.joy=.4;p.tongue=.5;p.mouth=.3}return}
+ if(!T.doAt){p.tilt=.5;p.ear=.8;if(c==='leave'&&!T.life){p.down=.5}if(T.life==='shoe'){p.lie=.6}
+   if(T.life==='jump')p.jump=(T.t%1)<.6?.8:0;return}
+ const since=T.t-T.doAt;
+ if(T.resp==='right'){
+   if(c==='sit'){p.sit=1}
+   if(c==='stay'){if(!T.broke){p.sit=1;const h=T.land?T.t-T.land:0,left=T.brk-h;
+        if(h>T.need){p.wag=.5;p.joy=.3}
+        if(left<1.6){p.turn=Math.sin(T.t*7)*.7;p.crouch=.15;p.tail=.6;p.wag=.8}}
+      else{p.wag=.8}}
+   if(c==='come'){if(T.land!=null){p.sit=1;p.joy=.6;p.wag=1;p.mouth=.35;p.tongue=.6}else{p.mouth=.45;p.tongue=.6;p.wag=.9;p.tail=.75}}
+   if(c==='leave'){const landed=T.land!=null&&T.t>=T.land-.15;p.sit=landed?1:0;p.turn=landed&&T.treat?((T.treat.u>P.u)?-P.dir:P.dir)*.9:0;p.tilt=landed?.2:0;p.down=landed?0:.5}}
+ else{
+   const r=T.resp;
+   if(r==='sniff'){p.down=1;p.ear=0;p.wag=0}
+   if(r==='stare'){p.tilt=since<1.7?.65:-.5;p.ear=.5;p.brow=.35;if(since>2.2){p.sit=0;p.turn=.8}}
+   if(r==='lie'){p.lie=1}
+   if(r==='jump'){p.jump=(since%1.1)<.7?1:0;p.joy=.6;p.mouth=.5;p.tongue=.7}
+   if(r==='bark'){p.mouth=(since%.8)<.25?1:.1;p.ear=.7;p.brow=-.3}
+   if(r==='grab'){p.down=T.ate?.3:.8;p.mouth=T.ate?Math.abs(Math.sin(T.t*11))*.4:.3;p.wag=.6}}}
+
+/* ============================================================================
+   SOCIALIZATION: the puppy chooses how close to go
+   ========================================================================== */
+const THINGS={
+ friend:{n:'A grown-up visitor',fear:.55,group:'people'},
+ child:{n:'A gentle child',fear:.68,group:'people'},
+ calmdog:{n:'A calm older dog',fear:.66,group:'dogs'},
+ bouncy:{n:'A bouncy young dog',fear:.82,group:'dogs',from:10},
+ doorbell:{n:'The doorbell',fear:.6,group:'sounds',snd:'bell'},
+ vacuum:{n:'The vacuum cleaner',fear:.88,group:'sounds',snd:'vac'},
+ thunder:{n:'A thunderstorm recording',fear:.85,group:'sounds',snd:'thunder'},
+ truck:{n:'A rumbling truck',fear:.75,group:'sounds',snd:'truck'},
+ bike:{n:'A bicycle',fear:.64,group:'things',snd:'bike'},
+ umbrella:{n:'An umbrella opening',fear:.7,group:'things'},
+ park:{n:'The park',fear:.6,group:'places',vet:true},
+ vet:{n:'The vet',fear:.72,group:'places',snd:'door'}};
+const famOf=k=>S.fam[k]||0;
+const early=()=>weeks()<=TUNE.social.openWeeks;
+
+function meet(k){
+ if(asleep()){note('Shh. {n} is asleep.');return}
+ const th=THINGS[k];T=null;closeCues();B.st='off';tool=null;
+ const fear=clamp(TUNE.social.baseFear*th.fear*(1-famOf(k)*.85)*(1.3-S.tr.conf/120),0,1);
+ const back=loc;if(k==='vet')loc='vet';else if(k==='park')loc='park';
+ E={k,t:0,fear,d:1,space:0,cd:0,treatCd:0,back,next:4,brave:false,peak:fear,forced:0};
+ P.u=.2;P.v=.72;P.dir=1;setAct('social',999);
+ if(th.snd)snd.play(th.snd);
+ if(!S.seen.meet){S.seen.meet=1;note('Let {n} come closer in {his} own time. Reward brave moments. Don’t push.',7,2)}
+ else note(fear>.6?'{n} is worried. Give {him} room.':fear>.3?'{n} is unsure.':'{n} is curious.',3.5);
+ renderBar()}
+function socialStep(dt){
+ if(!E)return;E.t+=dt;E.cd-=dt;E.treatCd-=dt;
+ if(E.greet){E.greet+=dt;if(E.greet>3)endMeet('greet');return}
+ const before=E.d;
+ E.fear=clamp(E.fear-TUNE.social.settle*(E.d>.6?1.25:.55)*(E.fear>.85?.5:1)*dt);
+ E.next-=dt;
+ if(E.next<=0){E.next=rnd(5,7);const s=.16*(1-famOf(E.k))*(1.2-S.tr.conf/130)*(1-E.space*.6);E.fear=clamp(E.fear+s);E.jolt=1;const th=THINGS[E.k];if(th.snd)snd.play(th.snd);else if(E.k==='bouncy'||E.k==='calmdog')snd.play('bark')}
+ E.jolt=Math.max(0,(E.jolt||0)-dt*1.5);
+ E.space=Math.max(0,E.space-dt*.06);
+ const want=E.fear>.62?1:E.fear>.42?.72:E.fear>.22?.38:0;
+ E.d+=clamp(want-E.d,-dt*lerp(.14,.05,E.fear),dt*.4);
+ E.brave=E.d<before-.0005;
+ if(E.d>before+.001)E.brave=false;
+ P.tu=lerp(.62,.1,E.d);P.tv=.72;P.spd=E.d>before?.4:.16;
+ if(E.fear>.75&&E.t>2)hint('fear','Ears flat, tail tucked, licking lips, showing the whites of {his} eyes: {n} is frightened.');
+ if(E.d<=.03&&E.fear<.3){E.greet=.01;snd.play('yip')}
+ if(E.t>TUNE.social.timeLimit)endMeet('time')}
+function socialReward(){
+ if(E.greet)return;
+ if(E.treatCd>0){float('one at a time','#fff');return}
+ E.treatCd=2.2;const calm=E.d<.98||E.fear<.6;
+ E.fear=clamp(E.fear-TUNE.social.treat*(calm?1:.35));
+ if(calm){float('brave!','#9df0c0');trait('conf',.5)}}
+function comfort(){if(E.treatCd>0)return;E.treatCd=1.5;E.fear=clamp(E.fear-.04);trait('trust',.2);float('♥','#ff9aa8')}
+function giveSpace(){if(!E||E.cd>0||E.greet)return;E.cd=3;E.space=1;E.fear=clamp(E.fear-.22);cnt('space');note('You let {him} hang back. {He} relaxes a little.')}
+function nudge(){if(!E||E.greet)return;
+ E.d=Math.max(0,E.d-.3);P.u=lerp(.62,.1,E.d);E.jolt=1;
+ if(E.fear>.3){const F=TUNE.social;E.fear=clamp(E.fear+F.forceFear);E.forced++;cnt('forced');trait('trust',F.forceTrust);trait('conf',F.forceConf);S.fam[E.k]=famOf(E.k)-.15;snd.play('whine');
+   note('Too much. {n} scrabbles backwards. Forcing a scared puppy sets {him} back.',5,3)}
+ else note('{n} takes a step with you.')}
+function endMeet(how){
+ if(!E)return;const e=E;E=null;const th=THINGS[e.k],F=TUNE.social;
+ const today=S.today.met||0;let f=(early()?1:F.lateFactor)*(today>=3?.45:1);
+ if(famOf(e.k)>=.95)f*=.25;
+ cnt('met');S.met=S.met||{};
+ if(how==='greet'){
+   S.fam[e.k]=clamp(famOf(e.k)+.55*(early()?1:.7),-.3,1);trait('conf',F.greetConf*f);
+   trait('soc',F.greetSoc*f*(th.group==='people'||th.group==='dogs'||e.k==='park'?1:.3));trait('calm',1.5*f);trait('trust',1.5*f);cnt('brave');if(early())cnt('braveEarly');
+   note(e.forced?'{n} got there in the end.':'{n} went right up to it by {himself}. That’s confidence being built.',5,2);snd.play('win')}
+ else{const ok=clamp(1-e.fear);S.fam[e.k]=clamp(famOf(e.k)+(e.fear<.7?ok*.28:-.05),-.3,1);
+   trait('conf',(e.fear<.6?ok*2.5:e.fear>.8?-2:0)*f);
+   note(e.fear<.55?'A good start. It will be easier next time.':'Still worried. Try again another day, from further away.',4.5)}
+ if(today>=3)note('That’s a lot of new things for one day. {n} is worn out.');
+ need('tired',.09);need('bored',-.2);need('bladder',.06);S.met[e.k]=S.day;
+ if(e.k==='vet'){S.vet=true;S.vetDay=S.day;loc='home';note('Health check and first shots done. {n} can go on walks and to the park now.',6,3)}
+ else loc=e.back;
+ P.u=.45;P.v=.75;setAct(how==='greet'?'happy':'idle',2);renderBar();save()}
+function socialPose(p,a){
+ if(!E)return;const f=E.fear,x=clamp((f-.12)/.7);
+ p.walk=moving()?1:0;
+ p.ear=lerp(.7,-1,x);p.tail=lerp(.55,-1,x);p.crouch=clamp((f-.3)/.5);p.whale=clamp((f-.45)/.4);p.brow=clamp((f-.2)*1.6);
+ p.shake=clamp((f-.7)/.25);p.wag=f<.25?.7:0;p.down=E.d<.5&&f<.45&&!moving()?.25:0;
+ if(f>.35&&(a.t%2.3)<.35)p.tongue=.55;
+ if(f>.45&&f<.7&&(a.t%5)<.9){p.mouth=.8;p.eye=.1}
+ if(E.jolt>.3&&f>.4)p.crouch=1;
+ if(f>.55&&(a.t%4)>3)p.turn=-.9;
+ if(E.greet){p.joy=1;p.wag=1;p.wagSpd=13;p.tail=.8;p.ear=.5;p.crouch=0;p.mouth=.4;p.tongue=.7;p.bow=E.greet>1.4&&(THINGS[E.k].group==='dogs')?1:0;p.down=E.greet<1.4?.5:0}}
+
+/* Surprises at home show what socialization built (or didn't). */
+function surprise(){
+ const k=pick(['doorbell','thunder','truck','vacuum']);const th=THINGS[k];snd.play(th.snd);
+ const fear=th.fear*(1-famOf(k))*(1.25-S.tr.conf/110);
+ const name={doorbell:'Ding-dong!',thunder:'Thunder rumbles.',truck:'A truck roars past.',vacuum:'Someone starts the vacuum next door.'}[k];
+ S.fam[k]=clamp(famOf(k)+(fear<.45?.08:0),-.3,1);
+ if(fear>.45){setAct('cower',4);trait('calm',-.8);note(name+' {n} is frightened. Gentle company now, and practise with it later (Explore).',5)}
+ else if(fear>.2||S.hb.bark>45){setAct('bark',3);note(name+' {n} barks at it. Reward {him} when {he} goes quiet.',5)}
+ else{setAct('sit',2.5);note(name+' {n} glances up, then carries on. Nice.',4)}}
+
+/* ============================================================================
+   WALKS: a loose lead is taught by stopping, waiting, and marking the check-in
+   ========================================================================== */
+const SIGHTS={smell:['a wonderful smell',0],squirrel:['a squirrel',1],puddle:['a puddle',0],dropped:['a dropped sandwich',2],passer:['a friendly stranger',0],dog:['another dog',0]};
+function startWalk(){
+ if(!S.vet){note('Vet visit first: {n} needs shots before walking on public paths.');return}
+ if(asleep()){note('Shh. {n} is asleep.');return}
+ if(S.need.tired>.9){note('{n} is exhausted. Walk after a nap.');return}
+ T=null;closeCues();tool=null;B.st='off';
+ loc='walk';W={prog:0,scroll:0,go:true,lead:.45,thing:null,next:rnd(3,4.5),check:null,checkCd:5,t:0,pee:rnd(.25,.6),pulledT:0,wins:0,back:'home'};
+ P.u=.55;P.v=.75;P.dir=1;setAct('social',999);snd.play('door');
+ note(S.cnt.walks?'Loose lead! If {n} pulls, stop and wait.':'Off you go. If the lead goes tight, tap Stop and wait for {n} to look back. Then: Good!',7,2);
+ renderBar()}
+function walkStep(dt){
+ if(!W)return;const w=W;w.t+=dt;w.checkCd-=dt;
+ if(w.pee!=null&&w.prog>w.pee&&!w.thing&&!w.check&&S.need.bladder>.25){w.pee=null;w.squat=2.4}
+ if(w.squat>0){w.squat-=dt;if(w.squat<=0)pottied(Math.random()<.4);return}
+ const th=w.thing;
+ let want=.45;
+ if(th){want=1.12;th.x-=(w.go&&w.lead>.85?.11:w.go?.16:0)*dt;
+   if(w.lead>.92){w.pulledT+=dt;
+     if(!w.go){w.wait-=dt;if(w.wait<=0){w.thing=null;w.check={t:0,earned:true};snd.play('soft')}}
+     else{skill('leash',-.55*dt);w.wait=Math.max(w.wait,w.waitFull*.7);
+       if(th.kind==='dropped'&&w.pulledT>3&&!th.eaten){th.eaten=true;snd.play('crunch');habit('chew',4);cnt('scavenged');note('{n} gobbled it off the pavement. “Leave it” would have helped.');w.thing=null}}}
+   if(w.thing&&(th.x<.1||w.pulledT>11)){w.thing=null;cnt('dragged')}}
+ if(w.check){want=.3;w.check.t+=dt;if(w.check.t>3.2){skill('leash',w.check.earned?1.2:.3);w.check=null}}
+ w.lead+=clamp(want-w.lead,-dt*1.3,dt*.9);
+ if(w.go&&!w.check){const sp=w.lead>.92?1.1:1;w.prog+=dt/34*sp;w.scroll+=dt*120*sp}
+ w.next-=dt;
+ if(!w.thing&&!w.check&&w.next<=0&&w.prog<.9){w.next=rnd(4.5,6.5);
+   const kind=pick(Object.keys(SIGHTS));
+   const tempted=Math.random()<clamp(1.02-S.sk.leash*.0095-S.tr.calm*.0012,.08,.96)*(kind==='dropped'?clamp(1-S.sk.leave*.006):1);
+   if(tempted){const full=lerp(4,.8,S.sk.leash/100)*rnd(.8,1.2);w.thing={kind,x:1.05};w.wait=w.waitFull=full;w.pulledT=0;snd.play('yip');
+     hint('pull','{n} has spotted '+SIGHTS[kind][0]+' and is pulling. Stop, and wait.',3)}
+   else{w.passing={kind,x:1.05};if(SIGHTS[kind][1]===1)snd.play('yip')}}
+ if(w.passing){w.passing.x-=(w.go?.16:0)*dt;if(w.passing.x<-.1)w.passing=null}
+ if(!w.thing&&!w.check&&w.go&&w.checkCd<=0&&Math.random()<dt*(.05+S.sk.leash*.0022+S.tr.trust*.0006)){w.checkCd=7;w.check={t:0,earned:false,walking:true}}
+ if(w.prog>=1)endWalk()}
+function walkReward(){const w=W;
+ if(w.check&&!w.check.paid){const d=Math.max(0,w.check.t-.4);const q=d<=1?1:d<2.2?.5:.15;
+   const rest=S.need.tired<.8?1:.4;const n=S.today.leashReps||0,daily=n<9?1:.3;
+   skill('leash',TUNE.train.leashRate*q*rest*daily*(w.check.earned?1:.55));cnt('leashReps');w.wins++;trait('trust',.3*q);
+   w.check.paid=true;float(q>.9?'Perfect timing!':q>.3?'Good timing':'late…',q>.3?'#9df0c0':'#fff');w.check.t=2.6}
+ else if(w.lead>.85){skill('leash',-TUNE.train.wrongPenalty);cnt('wrongReward');float('rewarded pulling','#ffd0d0');note('A treat while the lead is tight rewards pulling.')}
+ else float('nice walking','#fff')}
+function walkCue(c){const w=W;
+ snd.play('cue');float('“'+CUE[c]+'!”');
+ if(!w.thing){if(c==='sit')skill('sit',.6);return}
+ const p=.08+S.sk[c]*.0095+(c==='leave'?0:-.12);
+ if(Math.random()<p){w.thing=null;w.check={t:0,earned:true};cnt('lifeWin');skill(c,2.5);snd.play('yip');note('{n} turns away from it and looks at you. Reward that!',4,2)}
+ else note('{n} didn’t hear you over that. More practice at home.')}
+function endWalk(){
+ const w=W;W=null;loc='home';
+ need('bored',-.6);need('tired',.22);need('lonely',-.35);need('thirst',.2);need('coat',.14);need('chew',-.1);
+ trait('conf',1);trait('soc',.9);trait('calm',2);trait('trust',1);cnt('walks');
+ if(S.need.bladder>.3)S.need.bladder=.1;
+ P.u=.5;P.v=.6;setAct('idle',2);renderBar();
+ note(w.prog>=1?'Home again. {n} is pleasantly tired'+(w.wins?', and walked nicely in places.':'.'):'Back home.',4);save()}
+
+/* ============================================================================
+   TIME
+   ========================================================================== */
+const TUT=[
+ {hi:'',text:'This is {n}, eight weeks old and a little nervous. Tap or stroke {him} gently.'},
+ {hi:'out',text:'Nose down, going in circles… that means “toilet!” Tap Outside.'},
+ {hi:'good',text:'Wait for {him} to finish. The moment {he} does, press Good!'},
+ {hi:'in',text:'Perfect. That’s how puppies learn. Head back Inside.'},
+ {hi:'care',text:'Now settle {him} in: fill the Water bowl and serve Food.'}];
+function tutEvent(e){
+ if(!S||S.tut>=TUT.length)return;const s=S.tut;
+ if(s===0&&e==='pet'){S.tut=1;S.need.bladder=.7;setTimeout(()=>{if(S&&S.tut===1)sniffCircle(9999)},fast?0:1600);if(fast)sniffCircle(9999)}
+ else if(s===1&&e==='out')S.tut=2;
+ else if(s===2&&e==='paid')S.tut=3;
+ else if(s===3&&e==='in')S.tut=4;
+ else if(s===4&&(e==='food'||e==='water')){S.tutN=(S.tutN||0)|(e==='food'?1:2);if(S.tutN===3){S.tut=5;S.need.hunger=Math.max(S.need.hunger,.6);
+   note('That’s the idea. Watch {his} ears, tail and face: they tell you what {he} needs. The notebook (top right) can help.',9,3);save()}}
+ else return;
+ if(S.tut<TUT.length)note(TUT[S.tut].text,1e9,4);else notePr=Math.min(notePr,3);
+ renderBar()}
+
+let surpriseAt=0;
+function clockSpeed(){return asleep()&&!moving()?TUNE.napSpeed:(W||E)?TUNE.slowClock:(cuesOpen||T)?TUNE.cueClock:1}
+function update(dt){
+ if(mode!=='play'||paused)return;
+ now+=dt;
+ const tut=S.tut<TUT.length;
+ const h=tut?0:dt/TUNE.hourSeconds*clockSpeed();
+ /* needs */
+ if(h){S.hour+=h;const n=S.need,sl=asleep();
+  for(const k in TUNE.need){let r=yb(TUNE.need[k]);
+   if(k==='chew'&&S.day>=TUNE.teethingDays[0]&&S.day<=TUNE.teethingDays[1])r*=TUNE.teethingChew;
+   if(sl){if(k==='tired'){n.tired=Math.max(0,n.tired-TUNE.sleepRecovery*h);continue}r*=k==='bladder'?.45:k==='hunger'?.6:k==='thirst'?.4:.12}
+   if(k==='tired'&&W)continue;
+   need(k,r*h)}
+  if(!sl){const vals=['hunger','thirst','bored','lonely','chew','tired'].map(k=>n[k]),worst=Math.max(...vals),D=TUNE.drift;
+   if(worst<.85){trait('trust',D.wellTrust*h);trait('calm',D.wellCalm*h);trait('conf',.08*h)}
+   if(n.hunger>.95||n.thirst>.95){S.tr.trust=clamp(S.tr.trust+D.badTrust*h,10,100);cnt('neglect',h)}
+   if(n.bored>.95||n.lonely>.95){S.tr.calm=clamp(S.tr.calm+D.badCalm*h,10,100);S.tr.trust=clamp(S.tr.trust+D.badTrust*.35*h,10,100);habit('bark',1.1*h);cnt('neglect',h)}
+   if(n.tired>.95){trait('calm',-.7*h);habit('nip',1*h);cnt('overtired',h)}
+   if(n.coat>1){trait('trust',-.2*h)}}
+  if(S.day>2&&loc==='home'&&!busy()&&!asleep()){if(!surpriseAt)surpriseAt=S.hour+rnd(3,9);
+    if(S.hour>surpriseAt){surpriseAt=S.hour+rnd(9,16);if(P.act.k!=='squat'&&P.act.k!=='sniffC')surprise()}}}
+ if(S.potty){S.potty.t+=dt;if(S.potty.t>TUNE.house.lateWindow){skill('house',TUNE.house.unrewarded);cnt('pottyUnpaid');S.potty=null}}
+ /* puppy */
+ if(P.act.toPotty&&P.act.t>P.act.d-.1){sniffCircle(rnd(2,3));if(S.tut<TUT.length)P.act.d=2.6}
+ if(!W){
+  if(tut&&P.act.k!=='sniffC'&&P.act.k!=='squat'&&P.act.t>=P.act.d-.05&&!P.act.toPotty){
+    if(S.tut===1)sniffCircle(9999);else{const r=Math.random();r<.5?start('idle'):r<.75?start('sit'):start('sniff')}}
+  if(!T)updateAct(dt);else{P.act.t+=dt;trainStep(dt)}
+  if(S.water>0&&S.water<.05)S.water=0}
+ socialStep(dt);walkStep(dt);
+ movePup(dt);
+ if(S.hour>=TUNE.dayEnd&&!T&&!E&&!W&&P.act.k!=='squat'&&P.act.k!=='fetch'&&!S.potty)nightfall()}
+function movePup(dt){
+ const du=P.tu-P.u,dv=P.tv-P.v,d=hyp(du,dv*.5);
+ if(d>.004){const step=Math.min(1,P.spd*dt/d);P.u+=du*step;P.v+=dv*step;if(Math.abs(du)>.012&&!W)P.dir=du>0?1:-1;P.phase+=dt*(P.spd>.4?17:11)}}
+
+function nightfall(){
+ const t=S.today,lines=[];
+ if(t.pottyGood)lines.push(`${t.pottyGood} well-timed potty reward${t.pottyGood>1?'s':''}.`);
+ if(t.accident)lines.push(`${t.accident} accident${t.accident>1?'s':''} indoors.`);
+ if(t.reps)lines.push(`${t.reps} successful training moment${t.reps>1?'s':''}.`);
+ if(t.met)lines.push(`Met ${t.met} new or half-new thing${t.met>1?'s':''}.`);
+ if(t.walks)lines.push(`${t.walks} walk${t.walks>1?'s':''}.`);
+ if(t.scold)lines.push(`Scolded ${t.scold} time${t.scold>1?'s':''}. {n} is warier of you.`);
+ if(t.neglect>2)lines.push('{n} was left wanting for a good while today.');
+ if(!lines.length)lines.push('A quiet day. Puppies need your attention to learn.');
+ const tips=[];
+ if(!S.vet&&S.day>=2)tips.push('{n} hasn’t seen the vet yet. (Explore)');
+ else if(early()&&C('brave')<S.day*1.5)tips.push('The next few weeks are when new people, dogs and sounds matter most.');
+ if(S.sk.house<50&&t.accident)tips.push('Take {him} out after waking, eating and playing.');
+ if((t.reps||0)<3)tips.push('A few short training sessions a day go a long way.');
+ S.lastBladder=S.need.bladder;S.diary.push({d:S.day,s:lines[0]});if(S.diary.length>30)S.diary.shift();
+ snd.play('night');mode='night';T=null;E=null;W=null;closeCues();tool=null;B.st='off';
+ loc='home';P.u=SPOT.bed[0];P.v=SPOT.bed[1];setAct('sleep',999);Object.assign(P.pose,POSE0,{lie:1,down:1,eye:0});halt();
+ showNight(lines,tips[0])}
+function morning(){
+ const bl=S.lastBladder||0;
+ S.day++;S.hour=TUNE.dayStart;
+ if(S.day>TUNE.agesInWeeks.length&&!S.finished){S.day=TUNE.agesInWeeks.length;startFinale();return}
+ for(const k of SKILLS)S.sk[k]=Math.max(0,S.sk[k]-TUNE.train.overnightFade);
+ const n=S.need;Object.assign(n,{bladder:.82,hunger:.66,thirst:.55,tired:.04,bored:.4,lonely:.45,chew:Math.max(n.chew,.3),coat:n.coat+.05});
+ S.today={};S.food=0;S.water=Math.max(0,S.water-.5);S.toyOut=0;S.potty=null;sess=0;surpriseAt=0;S.mess=[];
+ mode='play';P.u=SPOT.bed[0];P.v=SPOT.bed[1];P.act={k:'stretch',t:0,d:1.8};halt();
+ const wet=S.sk.house<55&&bl>.4;
+ if(wet){S.mess.push({u:.3,v:.4,poo:false});cnt('accident')}
+ note(wet?'Morning. {n} couldn’t hold it overnight. A toilet trip right before bed helps.':S.day===2?'Good morning! First thing, every day: puppies need to go out.':'Good morning. {n} is '+weeks()+' weeks old and needs to go out.',6,2);
+ renderBar();updateHud();save()}
+
+/* ============================================================================
+   PICTURES
+   ========================================================================== */
+const cv=$('#cv'),g2=cv.getContext('2d');
+let VW=360,VH=600,U=1,HZ=270,FX=0,FW=360;
+function resize(){const r=$('#stage').getBoundingClientRect(),d=Math.min(2.5,window.devicePixelRatio||1);
+ VW=Math.max(200,r.width);VH=Math.max(160,r.height);cv.width=Math.round(VW*d);cv.height=Math.round(VH*d);g2.setTransform(d,0,0,d,0,0);
+ U=clamp(Math.min(VW/430,VH/430),.45,1.75);HZ=VH*.45;FW=Math.min(VW,860*U);FX=(VW-FW)/2}
+const X=u=>FX+lerp(62*U,FW-62*U,u), Y=v=>lerp(HZ+Math.min(34*U,(VH-HZ)*.2),VH-20*U,v), Sc=v=>U*lerp(.9,1.1,v);
+const rr=(c,x,y,w,h,r,fill,stroke,lw=2.5)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()}};
+function sky(h){const k=[[6,'#f6c9a8','#fde9c9'],[9,'#9fd4f0','#dff2f6'],[16,'#93cbee','#e8f3ee'],[19,'#f2a981','#fbdcab'],[21,'#3d3c6e','#7d6a96']];
+ let a=k[0],b=k[0];for(let i=0;i<k.length;i++){if(h>=k[i][0]){a=k[i];b=k[Math.min(i+1,k.length-1)]}}
+ const t=a===b?0:clamp((h-a[0])/(b[0]-a[0]));const mix=(p,q)=>{const n=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16));const A=n(p),B2=n(q);return`rgb(${A.map((v,i)=>lerp(v,B2[i],t)|0)})`};
+ return[mix(a[1],b[1]),mix(a[2],b[2])]}
+function skyFill(c,x,y,w,h,hour){const[a,b]=sky(hour),gr=c.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,a);gr.addColorStop(1,b);c.fillStyle=gr;c.fillRect(x,y,w,h)}
+function cloud(c,x,y,s,col='rgba(255,255,255,.85)'){c.fillStyle=col;for(const[a,b,r]of[[0,0,18],[20,-9,23],[44,0,17],[22,4,20]]){c.beginPath();c.arc(x+a*s,y+b*s,r*s,0,TAU);c.fill()}}
+function bush(c,x,y,s,col='#5f9d67'){for(const[a,b,r]of[[-26,0,22],[0,-14,30],[28,0,22]])oval(c,x+a*s,y+b*s,r*s,r*s,col)}
+function tree(c,x,y,s){rr(c,x-9*s,y-80*s,18*s,82*s,6*s,'#8d6246');for(const[a,b,r,col]of[[-34,-96,36,'#5e9a63'],[32,-100,38,'#5e9a63'],[0,-128,44,'#71b073'],[-6,-92,32,'#71b073']])oval(c,x+a*s,y+b*s,r*s,r*s,col)}
+function house(c,x,y,s,col,roof){rr(c,x,y-90*s,110*s,90*s,4*s,col);c.beginPath();c.moveTo(x-10*s,y-88*s);c.lineTo(x+55*s,y-135*s);c.lineTo(x+120*s,y-88*s);c.closePath();c.fillStyle=roof;c.fill();
+ rr(c,x+16*s,y-68*s,26*s,24*s,3*s,'#cfe8f5','#fff',3*s);rr(c,x+68*s,y-52*s,26*s,52*s,4*s,roof)}
+
+function drawRoom(c,hour){
+ c.fillStyle='#f3ded0';c.fillRect(0,0,VW,HZ);
+ c.fillStyle='rgba(255,255,255,.28)';for(let x=(VW/2)%(52*U)-52*U;x<VW;x+=52*U)c.fillRect(x,0,22*U,HZ);
+ const fl=c.createLinearGradient(0,HZ,0,VH);fl.addColorStop(0,'#c69468');fl.addColorStop(1,'#d9ab7c');c.fillStyle=fl;c.fillRect(0,HZ,VW,VH-HZ);
+ c.strokeStyle='rgba(95,55,30,.16)';c.lineWidth=1.5;for(let y=HZ+18*U,i=0;y<VH;y+=34*U,i++){c.beginPath();c.moveTo(0,y);c.lineTo(VW,y);c.stroke();for(let x=(i*83*U)%(170*U);x<VW;x+=170*U){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+34*U);c.stroke()}}
+ c.fillStyle='#fff8ee';c.fillRect(0,HZ-9*U,VW,11*U);
+ /* window */
+ const wx=X(.2)-48*U,wy=HZ-170*U,ww=108*U,wh=92*U;
+ rr(c,wx-7*U,wy-7*U,ww+14*U,wh+14*U,8*U,'#fff8ee');c.save();c.beginPath();c.rect(wx,wy,ww,wh);c.clip();skyFill(c,wx,wy,ww,wh,hour);
+  if(hour>19.5){for(let i=0;i<7;i++)oval(c,wx+(i*37%100)*U,wy+(i*53%60)*U,1.6*U,1.6*U,'#fff')}else cloud(c,wx+((now*3)%170-50)*U,wy+32*U,.6*U);
+  bush(c,wx+24*U,wy+wh+4*U,.8*U);c.restore();line(c,[wx+ww/2,wy,wx+ww/2,wy+wh],'#fff8ee',5*U);line(c,[wx,wy+wh/2,wx+ww,wy+wh/2],'#fff8ee',5*U);
+ /* picture */
+ const px=X(.84)-32*U;rr(c,px,HZ-148*U,64*U,52*U,5*U,'#bfe0da','#8d6246',5*U);oval(c,px+32*U,HZ-118*U,13*U,11*U,'#e8ab55');oval(c,px+21*U,HZ-118*U,5*U,9*U,'#c67f31');oval(c,px+43*U,HZ-118*U,5*U,9*U,'#c67f31');
+ /* door to the yard */
+ const dx=X(SPOT.door[0]),dw=72*U,dh=150*U;rr(c,dx-dw/2-7*U,HZ-dh-7*U,dw+14*U,dh+5*U,8*U,'#fff8ee');rr(c,dx-dw/2,HZ-dh,dw,dh-4*U,5*U,'#5f9c98');
+ rr(c,dx-dw/2+12*U,HZ-dh+14*U,dw-24*U,46*U,8*U,null,'#fff8ee',4*U);c.save();c.beginPath();c.rect(dx-dw/2+14*U,HZ-dh+16*U,dw-28*U,42*U);c.clip();skyFill(c,dx-dw/2,HZ-dh,dw,70*U,hour);bush(c,dx,HZ-dh+60*U,.6*U);c.restore();
+ oval(c,dx+dw/2-14*U,HZ-66*U,5*U,5*U,'#ffd23f');
+ /* rug */
+ oval(c,X(.5),Y(.62),Math.min(FW*.3,190*U),Math.min((VH-HZ)*.2,62*U),'#7fb3ac');oval(c,X(.5),Y(.62),Math.min(FW*.23,148*U),Math.min((VH-HZ)*.15,46*U),'#9ecac2')}
+function drawBed(c){const x=X(SPOT.bed[0]),y=Y(SPOT.bed[1]),s=Sc(SPOT.bed[1])*lerp(1,1.35,growth());
+ oval(c,x,y+2,62*s,24*s,'#c2495e');oval(c,x,y-5*s,62*s,23*s,'#e8596b');oval(c,x,y-3*s,44*s,14*s,'#fbd5cf')}
+function drawBowl(c,spot,col,fill,fc){const x=X(spot[0]),y=Y(spot[1]),s=Sc(spot[1]);
+ oval(c,x,y+3*s,30*s,9*s,'rgba(40,30,50,.16)');c.beginPath();c.moveTo(x-27*s,y-13*s);c.lineTo(x-21*s,y+3*s);c.quadraticCurveTo(x,y+9*s,x+21*s,y+3*s);c.lineTo(x+27*s,y-13*s);c.fillStyle=col;c.fill();c.strokeStyle='#3c3357';c.lineWidth=2;c.stroke();
+ oval(c,x,y-13*s,27*s,8*s,'#f4f1fa');c.stroke();if(fill>0){oval(c,x,y-12*s,21*s*lerp(.6,1,fill),5.5*s*fill+1,fc);if(fc.startsWith('#8'))for(let i=0;i<6;i++)oval(c,x+(i*13%30-15)*s,y-14*s-(i%3)*2*s,4*s,3*s,i%2?'#8a5a2c':'#a8713b')}}
+function drawMess(c,m){const x=X(m.u),y=Y(m.v)+4*U,s=Sc(m.v);
+ if(m.poo){for(const[a,b,r]of[[0,0,13],[1,-7,9],[2,-13,5]])oval(c,x+a*s,y+b*s,r*s,r*.6*s,'#7a4e2c')}
+ else{oval(c,x,y,30*s,10*s,'rgba(232,200,66,.78)');oval(c,x+24*s,y+5*s,9*s,4*s,'rgba(232,200,66,.78)');oval(c,x-7*s,y-2*s,8*s,2.5*s,'rgba(255,255,255,.6)')}}
+
+function drawYard(c,hour){
+ skyFill(c,0,0,VW,HZ,hour);cloud(c,((now*6)%(VW+200))-100,HZ*.3,U);cloud(c,((now*3+VW*.6)%(VW+200))-100,HZ*.5,.7*U);
+ c.fillStyle='#8cc084';c.fillRect(0,HZ,VW,VH-HZ);c.fillStyle='#9bcd8f';oval(c,X(.5),VH,FW*.7,(VH-HZ)*.7,'#9bcd8f');
+ for(let x=(VW/2)%(34*U)-34*U;x<VW+30*U;x+=34*U){rr(c,x,HZ-60*U,24*U,66*U,9*U,'#f6e7cf','#c9ad86',2)}
+ c.fillStyle='#d9c09a';c.fillRect(0,HZ-42*U,VW,8*U);
+ tree(c,X(.93),HZ+22*U,1.05*U);bush(c,X(.62),HZ+6*U,.9*U);
+ const dx=X(SPOT.ydoor[0]);rr(c,dx-44*U,HZ-128*U,88*U,134*U,6*U,'#f3ded0','#c9a28c',3);rr(c,dx-24*U,HZ-96*U,48*U,100*U,5*U,'#5f9c98');oval(c,dx+13*U,HZ-46*U,4*U,4*U,'#ffd23f');
+ for(let i=0;i<40;i++){const x=(i*137.5)%VW,y=HZ+14*U+((i*61)%100)/100*(VH-HZ-24*U);line(c,[x-4*U,y-6*U,x,y,x+4*U,y-7*U],'#6da868',2)}
+ for(let i=0;i<9;i++){const x=(i*211+40)%VW,y=HZ+26*U+((i*43)%100)/100*(VH-HZ-40*U);oval(c,x,y,4*U,3*U,'#fff');oval(c,x,y,1.5*U,1.2*U,'#ffc83d')}}
+function drawStreet(c,hour,scroll){
+ skyFill(c,0,0,VW,HZ,hour);const span=190*U;
+ for(let i=-1;i<VW/span+2;i++){const x=i*span-((scroll*.35*U)%span),k=Math.floor((scroll*.35*U)/span)+i,q=((k%4)+4)%4;
+  if(q===2)tree(c,x+60*U,HZ,U);else house(c,x+30*U,HZ,U,['#f4c9b8','#cfe1d0','#fbe6b0','#d8d3ee'][q],['#b4655a','#5f8c78','#c98f3c','#77709f'][q])}
+ c.fillStyle='#8cc084';c.fillRect(0,HZ,VW,VH-HZ);const py=lerp(HZ,VH,.3),ph=(VH-HZ)*.56;c.fillStyle='#d8d3cb';c.fillRect(0,py,VW,ph);
+ c.strokeStyle='#b9b3aa';c.lineWidth=2.5;for(let x=VW+90*U-((scroll*U)%(90*U));x>-90*U;x-=90*U)line(c,[x,py,x-34*U,py+ph],'#b9b3aa',2.5);
+ for(let i=0;i<9;i++){const x=((i*173*U-scroll*U*1.2)%(VW+100)+VW+100)%(VW+100)-50;bush(c,x,HZ+14*U,.32*U)}}
+function drawPark(c,hour){drawYard(c,hour);const dx=X(SPOT.ydoor[0]);tree(c,dx,HZ+20*U,1.1*U);tree(c,X(.45),HZ-4*U,.8*U);rr(c,X(.6)-50*U,HZ+4*U,100*U,10*U,4*U,'#8d6246');rr(c,X(.6)-44*U,HZ+14*U,8*U,18*U,3*U,'#6d4a33');rr(c,X(.6)+36*U,HZ+14*U,8*U,18*U,3*U,'#6d4a33')}
+function drawClinic(c){c.fillStyle='#dcefee';c.fillRect(0,0,VW,HZ);c.fillStyle='#c7c3d6';c.fillRect(0,HZ,VW,VH-HZ);
+ for(let x=(VW/2)%(70*U)-70*U,i=0;x<VW;x+=70*U,i++)for(let y=HZ,j=0;y<VH;y+=46*U,j++)if((i+j)%2){c.fillStyle='#d9d6e6';c.fillRect(x,y,70*U,46*U)}
+ rr(c,X(.2)-40*U,HZ-160*U,80*U,70*U,6*U,'#fff','#2f8f8b',4*U);c.fillStyle='#e8596b';c.fillRect(X(.2)-7*U,HZ-148*U,14*U,46*U);c.fillRect(X(.2)-23*U,HZ-132*U,46*U,14*U);
+ rr(c,X(.5)-60*U,HZ-90*U,120*U,90*U,6*U,'#fff','#b9b3cc',3*U);rr(c,X(.5)-44*U,HZ-118*U,26*U,28*U,6*U,'#9fd4f0');rr(c,X(.5)+8*U,HZ-112*U,34*U,22*U,4*U,'#ffc83d')}
+
+function person(c,x,y,s,shirt,o={}){c.save();c.translate(x,y);c.scale(s,s);c.lineCap='round';
+ oval(c,0,2,36,8,'rgba(40,30,50,.18)');const sw=o.walk?Math.sin(now*7)*13:0,skin=o.skin||'#e7b08a';
+ line(c,[-10,-72,-14+sw,-6],'#47508a',17);line(c,[10,-72,14-sw,-6],'#47508a',17);oval(c,-17+sw,-3,13,7,'#3c3357');oval(c,11-sw,-3,13,7,'#3c3357');
+ rr(c,-24,-142,48,76,20,shirt,'#3c3357',2.5);const wave=o.wave?Math.sin(now*6)*8:0;
+ line(c,[-20,-128,-34,o.offer?-88:-84],shirt,13);line(c,[20,-128,o.wave?38+wave:34,o.wave?-160:o.offer?-84:-84],shirt,13);oval(c,-35,o.offer?-86:-82,8,8,skin);oval(c,o.wave?39+wave:35,o.wave?-165:-82,8,8,skin);
+ oval(c,0,-166,24,26,skin);c.beginPath();c.arc(0,-171,26,Math.PI*.95,Math.PI*2.05);c.quadraticCurveTo(10,-176,-26,-165);c.fillStyle=o.hair||'#5a3a28';c.fill();
+ oval(c,-8,-165,2.8,3.4,'#3c3357');oval(c,8,-165,2.8,3.4,'#3c3357');c.beginPath();c.arc(0,-157,8,.2,Math.PI-.2);c.strokeStyle='#8d4a3c';c.lineWidth=2.5;c.stroke();c.restore()}
+function otherDog(c,x,y,s,coat,o){drawDog(c,x,y,s,o.dir||-1,{g:o.g,coat,p:Object.assign({},POSE0,o.p),t:now+3,phase:now*10,collar:'#2f8f8b',dirt:0})}
+function drawThing(c,k,x,y,s,t,greet){
+ const j=E?E.jolt:0;
+ switch(k){
+  case'friend':person(c,x,y,s,'#2f8f8b',{offer:t>3||greet,wave:t<3});break;
+  case'child':person(c,x,y,s*.72,'#ffc83d',{hair:'#2c2025',skin:'#b97f58',offer:t>3||greet,wave:t<3});break;
+  case'vet':person(c,x,y,s,'#ffffff',{hair:'#8b8796',offer:true});c.save();c.translate(x,y);c.scale(s,s);line(c,[-9,-138,0,-112,9,-138],'#3c3357',3);oval(c,0,-108,6,6,'#3c3357');c.restore();break;
+  case'calmdog':otherDog(c,x,y,s*1.15,'cream',{g:.95,p:{lie:1,eye:.6+j*.4,wag:.3,ear:.1,tail:-.1}});break;
+  case'bouncy':otherDog(c,x-Math.abs(Math.sin(t*3))*24*s,y-Math.abs(Math.sin(t*6))*14*s*(greet?.3:1),s,'patches',{g:.45,p:{bow:(t%3)<1.4?1:0,wag:1,wagSpd:18,tail:1,ear:.7,mouth:.6,tongue:.9,walk:(t%3)<1.4?0:1}});break;
+  case'vacuum':{const w=Math.sin(t*4)*16*s;oval(c,x+w,y,52*s,9*s,'rgba(40,30,50,.18)');rr(c,x+w-44*s,y-24*s,70*s,24*s,10*s,'#e8596b','#3c3357');line(c,[x+w+8*s,y-22*s,x+w+40*s,y-120*s],'#3c3357',9*s);oval(c,x+w+42*s,y-124*s,10*s,10*s,'#3c3357');rr(c,x+w-14*s,y-78*s,34*s,56*s,14*s,'#77709f','#3c3357');
+   for(let i=0;i<3;i++)line(c,[x+w-52*s,y-8*s-i*10*s,x+w-70*s,y-10*s-i*14*s],'#77709f',3*s);break}
+  case'doorbell':{rr(c,x-42*s,y-160*s,84*s,162*s,6*s,'#5f9c98','#fff8ee',8*s);oval(c,x+24*s,y-70*s,6*s,6*s,'#ffd23f');oval(c,x-62*s,y-92*s,9*s,9*s,'#ffd23f');
+   if(j>.1||t<1.5)for(let i=1;i<4;i++){c.beginPath();c.arc(x-62*s,y-92*s,(9+i*12)*s,0,TAU);c.strokeStyle=`rgba(232,89,107,${.6-i*.15})`;c.lineWidth=3;c.stroke()}break}
+  case'thunder':{const yy=y-185*s;cloud(c,x-60*s,yy,1.9*s,'#6f6a8c');if(j>.35){c.beginPath();c.moveTo(x-6*s,yy+28*s);c.lineTo(x-28*s,yy+82*s);c.lineTo(x-8*s,yy+76*s);c.lineTo(x-24*s,yy+128*s);c.lineTo(x+18*s,yy+62*s);c.lineTo(x-2*s,yy+66*s);c.lineTo(x+14*s,yy+28*s);c.fillStyle='#ffd23f';c.fill()}
+   rr(c,x-30*s,y-30*s,60*s,30*s,8*s,'#77709f','#3c3357');oval(c,x,y-15*s,9*s,9*s,'#f4f1fa');break}
+  case'truck':{const w=Math.sin(t*30)*1.2;rr(c,x-54*s,y-92*s+w,110*s,70*s,8*s,'#e59a00','#3c3357');rr(c,x-96*s,y-68*s+w,46*s,46*s,12*s,'#ffc83d','#3c3357');rr(c,x-88*s,y-60*s+w,24*s,18*s,5*s,'#cfe8f5');for(const a of[-70,-10,36]){oval(c,x+a*s,y-16*s,17*s,17*s,'#3c3357');oval(c,x+a*s,y-16*s,6*s,6*s,'#d9d6e6')}break}
+  case'bike':{const w=Math.sin(t*1.7)*22*s;c.save();c.translate(x+w,y);c.scale(s,s);for(const a of[-36,36]){c.beginPath();c.arc(a,-24,23,0,TAU);c.strokeStyle='#3c3357';c.lineWidth=6;c.stroke()}
+    line(c,[-36,-24,-8,-54,20,-54,36,-24,4,-24,-8,-54],'#e8596b',6);line(c,[20,-54,14,-70,26,-70],'#3c3357',5);line(c,[-18,-60,0,-60],'#3c3357',6);c.restore();break}
+  case'umbrella':{const o=clamp((t%6)<3?(t%6)*4:(6-(t%6))*.7);line(c,[x,y,x,y-96*s],'#8d6246',6*s);c.beginPath();c.moveTo(x-(14+56*o)*s,y-(60+22*o)*s);c.quadraticCurveTo(x,y-(130+26*o)*s,x+(14+56*o)*s,y-(60+22*o)*s);c.quadraticCurveTo(x,y-(88)*s,x-(14+56*o)*s,y-(60+22*o)*s);c.fillStyle='#e8596b';c.fill();c.strokeStyle='#3c3357';c.lineWidth=2.5;c.stroke();break}
+  case'park':person(c,x+30*s,y-20*s,s*.8,'#8a6fc0',{wave:(t%5)<2,hair:'#c98f3c'});otherDog(c,x-60*s+Math.sin(t*1.5)*30*s,y+4*s,s*.8,'midnight',{g:.6,dir:Math.cos(t*1.5)>0?1:-1,p:{walk:1,tail:.8,wag:.8,mouth:.4,tongue:.8}});break}}
+
+function collarPoint(x,y,s,dir){const g=growth();return[x+dir*s*(lerp(48,94,g)*.5+8),y-s*(lerp(27,58,g)+lerp(27,35,g)*.75)]}
+function lead(c,hx,hy,cx,cy,tight){const mx=(hx+cx)/2,my=tight?(hy+cy)/2:Math.max(hy,cy)+46*U;line(c,[hx,hy,mx,my,cx,cy],tight?'#c22f48':'#2f8f8b',(tight?3:4.5)*U)}
+function pupDraw(c,x,y,s,extra={}){
+ const a=P.act;let hold=null,gnaw=false;
+ if(a.k==='shoe'&&a.got||(a.k==='train'&&T&&T.life==='shoe'&&!(T.resp==='right'&&T.land!=null&&T.t>=T.land)))hold=a.item;
+ if(a.k==='chewToy'){hold='bone';gnaw=true}
+ if(a.k==='tug')hold='rope';if(a.k==='bring'&&a.got)hold='ball';if(a.k==='fetch'&&B.st==='held')hold='ball';
+ drawDog(c,x,y,s,P.dir,{g:gShow,coat:S.coat,p:P.pose,t:now,phase:P.phase,hold,gnaw,dirt:S.need.coat,collar:'#e8596b',...extra})}
+
+function drawScene(){
+ const c=g2;c.clearRect(0,0,VW,VH);
+ if(mode==='title'){drawTitle(c);return}
+ const hour=mode==='finale'?17.5:S.hour;
+ if(loc==='walk'&&W){drawWalk(c,hour);drawFx(c);return}
+ if(loc==='home')drawRoom(c,hour);else if(loc==='yard')drawYard(c,hour);else if(loc==='park')drawPark(c,hour);else if(loc==='vet')drawClinic(c);
+ const list=[];
+ if(loc==='home'){
+  drawBed(c);for(const m of S.mess)drawMess(c,m);
+  list.push([Y(SPOT.food[1]),()=>drawBowl(c,SPOT.food,'#e8596b',S.food,'#8a5a2c')],[Y(SPOT.water[1]),()=>drawBowl(c,SPOT.water,'#2f8f8b',S.water,'#72bfe3')]);
+  const out=k=>!(P.act.item===k&&(P.act.k==='train'||P.act.k==='shoe'&&P.act.got));
+  for(const k of['shoe','sock'])if(out(k))list.push([Y(SPOT[k][1]),()=>drawItem(c,k,X(SPOT[k][0]),Y(SPOT[k][1])-8*U,Sc(SPOT[k][1]))]);
+  list.push([Y(SPOT.toys[1]),()=>{const x=X(SPOT.toys[0]),y=Y(SPOT.toys[1]),s=Sc(SPOT.toys[1]);if(P.act.k!=='tug')drawItem(c,'rope',x+6*s,y-24*s,s,-.4);if(B.st==='off'&&!(P.act.k==='bring'&&P.act.got))drawItem(c,'ball',x-16*s,y-24*s,s);
+    rr(c,x-34*s,y-22*s,68*s,26*s,9*s,'#ffc83d','#8a5a10');line(c,[x-20*s,y-9*s,x+20*s,y-9*s],'#e59a00',5*s)}])}
+ if(S.toyOut>0&&P.act.k!=='chewToy'&&loc!=='vet')list.push([Y(.8),()=>drawItem(c,'bone',X(.6),Y(.8)-6*U,Sc(.8))]);
+ if(E)list.push([Y(.66),()=>drawThing(c,E.k,X(.86),Y(.66),Sc(.66)*.95,E.t,E.greet)]);
+ for(const a of actors)list.push([Y(a.v),a.draw]);
+ if(T&&T.treat)list.push([Y(T.treat.v)-1,()=>drawItem(c,'treat',X(T.treat.u),Y(T.treat.v)-5*U,Sc(T.treat.v)*1.3)]);
+ if(B.st==='air'||B.st==='ground')list.push([Y(B.v),()=>{oval(c,X(B.u),Y(B.v),10*U,4*U,'rgba(0,0,0,.18)');drawItem(c,'ball',X(B.u),Y(B.v)-12*Sc(B.v)-B.z*U,Sc(B.v),B.u*14)}]);
+ const px=X(P.u),py=Y(P.v),ps=Sc(P.v)*1.08;
+ list.push([py,()=>{pupDraw(c,px,py,ps)}]);
+ list.sort((a,b)=>a[0]-b[0]);for(const l of list)l[1]();
+ if(T&&T.cue==='come'&&!T.done&&T.spot)drawHand(c,X(T.spot.u),VH-4*U,U);
+ if(P.act.k==='tug'){const[cx,cy]=collarPoint(px,py,ps,P.dir);line(c,[cx+P.dir*34*ps,cy+4*ps,cx+P.dir*90*ps,VH+10],'#2f8f8b',9*ps);drawHand(c,cx+P.dir*90*ps,VH+6*U,U)}
+ if(loc!=='vet'){const night=clamp((hour-18.5)/2.5)*.34;if(night>0){c.fillStyle=`rgba(40,30,90,${night})`;c.fillRect(0,0,VW,VH)}}
+ if(mode==='night'){c.fillStyle='rgba(25,20,60,.45)';c.fillRect(0,0,VW,VH)}
+ drawFx(c)}
+function drawHand(c,x,y,s){rr(c,x-20*s,y-20*s,40*s,44*s,16*s,'#e7b08a','#8d5a3c');for(let i=0;i<4;i++)rr(c,x-20*s+i*10*s,y-36*s,10*s,24*s,5*s,'#e7b08a','#8d5a3c',2)}
+function drawWalk(c,hour){const w=W;drawStreet(c,hour,w.scroll);
+ const base=lerp(HZ,VH,.66),mx=FX+Math.max(52*U,FW*.14),s=U*.92;
+ const px=clamp(mx+(80+w.lead*120)*U,mx+90*U,FX+FW-70*U),py=base+14*U;
+ const item=(o,real)=>{const x=mx+110*U+o.x*(FX+FW-mx-130*U),y=base+4*U;const k=o.kind;
+  if(k==='squirrel'){oval(c,x,y-12*U,13*U,11*U,'#a2673d');oval(c,x-9*U,y-24*U,8*U,8*U,'#a2673d');oval(c,x+17*U,y-25*U,9*U,19*U,'#bd8554',.5);oval(c,x-12*U,y-25*U,2*U,2*U,'#221')}
+  else if(k==='puddle'){oval(c,x,y+6*U,34*U,9*U,'#8fc3e6')}
+  else if(k==='dropped'){if(!o.eaten)drawItem(c,'sausage',x,y,U*1.2)}
+  else if(k==='smell'){tree(c,x,y-20*U,.45*U);for(let i=0;i<3;i++)line(c,[x-12*U+i*12*U,y,x-18*U+i*12*U+Math.sin(now*4+i)*5*U,y-16*U,x-12*U+i*12*U,y-30*U],'rgba(110,150,90,.8)',2.5*U)}
+  else if(k==='passer')person(c,x,y-12*U,U*.78,'#8a6fc0',{wave:true,hair:'#c98f3c'});
+  else otherDog(c,x,y,U*.85,'cocoa',{g:.8,p:{wag:.8,tail:.7,mouth:.4,tongue:.6}})};
+ if(w.passing)item(w.passing);if(w.thing)item(w.thing);
+ person(c,mx,py+8*U,U*1.12,'#2f8f8b',{walk:w.go&&!w.check&&!w.squat});
+ pupDraw(c,px,py,s*1.02);
+ const[cx,cy]=collarPoint(px,py,s*1.02,P.dir);lead(c,mx+40*U,py-86*U,cx-P.dir*8*s,cy,w.lead>.92);
+ const bw=Math.min(280*U,VW-40),bx=(VW-bw)/2,by=VH-18*U;rr(c,bx,by-4*U,bw,9*U,5*U,'rgba(255,255,255,.65)');rr(c,bx,by-4*U,Math.max(9*U,bw*clamp(w.prog)),9*U,5*U,'#2f8f8b')}
+function drawTitle(c){const hour=10;drawRoom(c,hour);
+ const wide=VW>=900,x=wide?VW*.3:VW/2,y=wide?VH*.78:Math.max(150,VH-($('#ov .pn')?.offsetHeight||380)-22);
+ const s=wide?U*1.5:clamp((y-20)/175,.55,1.5);
+ drawDog(c,x,y,s,1,{g:0,coat:pickCoat,p:P.pose,t:now,phase:0,collar:'#e8596b',dirt:0})}
+function drawFx(c){c.textAlign='center';c.font=`900 ${Math.round(17*clamp(U,.9,1.3))}px ${getComputedStyle(document.body).fontFamily}`;
+ const x=W?VW/2:X(P.u),y=(W?lerp(HZ,VH,.66):Y(P.v))-(lerp(120,175,gShow))*U;
+ floats.forEach((f,i)=>{const k=f.t/1.6,fx=clamp(x+((i%3)-1)*14*U,90,VW-90),fy=Math.max(84,y-k*46*U-(floats.length-1-i)*20);c.globalAlpha=clamp(2-k*2);c.lineWidth=4.5;c.strokeStyle='#2b2a4a';c.strokeText(f.s,fx,fy);c.fillStyle=f.c;c.fillText(f.s,fx,fy)});c.globalAlpha=1}
+
+/* ============================================================================
+   GROWN UP: a short scene that shows who this dog became, then the story why
+   ========================================================================== */
+let F=null;
+const lvl=v=>v>=60?2:v>=32?1:0;
+function beats(){
+ const k=S.sk,tr=S.tr,h=S.hb,L=[];
+ const at=(u,v)=>{P.u=u;P.v=v;halt()};
+ const P0=(o)=>Object.assign(TP,POSE0,{tail:clamp((tr.conf-45)/70,-.4,.7),ear:clamp((tr.conf-50)/100,-.3,.3),wag:tr.trust>55?.3:0},o);
+ const happy={joy:1,wag:1,wagSpd:12,tail:.8,ear:.45,mouth:.4,tongue:.7},fear={crouch:1,ear:-1,tail:-1,whale:.9,brow:1,shake:.5};
+ const mv=()=>moving()?1:0;
+ const add=(cap,init,pose,extra)=>L.push({cap,init,pose,extra});
+ add('One year old. '+(h.jump>45?'A visitor! {n} hurls all four paws at them.':tr.soc<40?'A visitor. {n} watches from the far corner.':'A visitor. {n} trots over, sits, and leans in for a scratch.'),
+  ()=>{at(.15,.7);actors=[{v:.62,draw:()=>person(g2,X(.82),Y(.62),Sc(.62),'#8a6fc0',{wave:F.t<2,offer:F.t>=2,hair:'#c98f3c'})}];if(h.jump>45)goTo(.66,.75,.5);else if(tr.soc<40)goTo(.02,.15,.3);else goTo(.62,.75,.3)},
+  t=>h.jump>45?P0({walk:mv(),jump:!mv()&&(t%1)<.7?1:0,mouth:.6,tongue:.9,wag:1,tail:.8}):tr.soc<40?P0(mv()?{walk:1,tail:-.6,ear:-.6}:{sit:1,ear:-.7,tail:-.7,brow:.8,turn:-.3}):P0(mv()?{walk:1,tail:.7,wag:.8}:{...happy,sit:1,tilt:.3}));
+ add(['“Sit.” {n} is busy sniffing something.','“Sit.” {n} thinks about it… and sits.','“Sit.” Done before you finish the word.'][lvl(k.sit)],
+  ()=>{actors=[];at(.5,.8);P.dir=1},t=>{const l=lvl(k.sit);return l===2&&t>.5||l===1&&t>2.3?P0({sit:1,...happy}):P0(l===0?{down:.9,tail:.3}:{tilt:.5,ear:.6})});
+ add(['“Stay.” You take one step. So does {n}.','“Stay.” {n} holds it, wriggles, then breaks early.','“Stay.” You walk to the door and back. {n} has not moved.'][lvl(k.stay)],
+  ()=>{at(.55,.6);F.went=0},t=>{const l=lvl(k.stay),up=l===0?t>.8:l===1?t>2.6:false;if(up&&!F.went){F.went=1;goTo(.55,.98,.3)}return up?P0({walk:mv(),...happy}):P0({sit:1,ear:.5,turn:l===1&&t>1.5?Math.sin(t*8)*.6:0,wag:.3})});
+ add(['A sausage hits the floor. “Leave it!” Too late.','A sausage hits the floor. “Leave it.” A long, hard stare… and {n} backs off.','A sausage hits the floor. “Leave it.” {n} looks straight up at you instead.'][lvl(k.leave)],
+  ()=>{at(.25,.75);F.ate=0;actors=[{v:.74,draw:()=>{if(!F.ate)drawItem(g2,'sausage',X(.7),Y(.75)-4*U,U*1.3)}}];goTo(.55,.76,lvl(k.leave)?.2:.45)},
+  t=>{const l=lvl(k.leave);if(l===0&&!mv()&&t>.8){if(!F.ate){F.ate=1;snd.play('crunch')}return P0({down:.7,mouth:Math.abs(Math.sin(t*11))*.4,wag:.8,tail:.7})}return l===2?P0(mv()&&t<.9?{walk:1}:{sit:1,turn:-.8,tilt:.2,joy:.6,wag:.5}):P0(t<2.6?{down:.7,walk:mv(),brow:.5}:{sit:1,turn:-.8})});
+ add(['“Come!” {n} hears, and runs the other way. Great game.','“Come!” One more sniff… all right, coming.','“Come!” {n} flies to you, ears flapping, and sits.'][lvl(k.come)],
+  ()=>{actors=[];at(.85,.08);const l=lvl(k.come);if(l===2)goTo(.45,1,.55);if(l===0)goTo(.05,.1,.6);F.went=0},
+  t=>{const l=lvl(k.come);if(l===1&&t>1.8&&!F.went){F.went=1;goTo(.45,1,.4)}if(l===1&&!F.went)return P0({down:.9});return mv()?P0({walk:1,mouth:.5,tongue:.9,ear:-.3,tail:.8,wag:.7}):P0(l?{...happy,sit:1}:{bow:1,wag:1,tail:1,mouth:.5})});
+ const c=tr.conf;
+ add(c>=60?'Thunder cracks. {n} flicks an ear and carries on.':c>=40?'Thunder cracks. {n} flinches, checks your face, and settles.':'Thunder cracks. {n} bolts for cover, shaking.',
+  ()=>{at(.5,.65);if(c<40)goTo(.05,.1,.55);actors=[{v:.1,draw:()=>{cloud(g2,X(.6),HZ*.45,2*U,'#6f6a8c')}}];F.boom=0},
+  t=>{if(t>1&&!F.boom){F.boom=1;snd.play('thunder')}if(t<1)return P0({sit:1});return c>=60?P0({sit:1,ear:t<2?.8:.1,turn:t<2?.7:0}):c>=40?P0(t<2.8?{crouch:.7,ear:-.7,tail:-.5,brow:.7}:{sit:1,wag:.3,tilt:.3}):P0({...fear,walk:mv()})});
+ add(['Out on the lead, {n} drags you from smell to smell.','Out on the lead: mostly beside you, with the odd lunge.','Out on the lead, {n} strolls at your side, the leash swinging loose.'][lvl(k.leash)],
+  ()=>{at(.35,.8);P.dir=1;F.scroll=0},t=>P0({walk:1,tail:.6,mouth:.4,tongue:.6,ear:.2}),{walk:true});
+ const so=tr.soc;
+ add(so>=60?'At the park, a new dog. {n} offers a polite sniff, then a play bow.':so>=42?'At the park, a new dog. {n} is wary, but says hello in the end.':'At the park, a new dog. {n} barks from behind your legs.',
+  ()=>{at(.28,.75);P.dir=1;actors=[{v:.73,draw:()=>otherDog(g2,X(.74),Y(.74),Sc(.74),'patches',{g:.9,p:{wag:.7,tail:.6,ear:.3,mouth:.3,tongue:.5,bow:so>=60&&F.t>3?1:0}})}];if(so>=60)goTo(.48,.75,.25)},
+  t=>so>=60?P0(mv()?{walk:1,tail:.7,wag:.5}:{...happy,bow:t>2.4?1:0}):so>=42?P0({ear:-.3,tail:t>3?.5:-.2,wag:t>3?.6:0,down:t>3?.3:0}):P0({crouch:.6,ear:-.5,tail:-.6,brow:.8,mouth:(t%.8)<.25?1:.1}));
+ const calm=tr.calm>=58&&h.bark<48;
+ add(calm?'Evening. {n} sighs, curls up at your feet, and sleeps.':tr.calm>=40?'Evening. {n} settles eventually, one eye on everything.':'Evening. {n} paces and barks at nothing in particular.',
+  ()=>{actors=[];at(.45,.9);F.scene='home'},t=>calm?P0({lie:1,down:t>1.5?1:0,eye:t>1.5?0:.5,tail:-.3,wag:0}):tr.calm>=40?P0({lie:1,eye:.7,ear:.3,turn:Math.sin(t)*.5}):P0({walk:mv(),mouth:(t%.8)<.25?1:.1,ear:.6,tail:.6}));
+ return L}
+function startFinale(){
+ mode='finale';S.finished=true;S.seenEnd=false;gShow=1;loc='yard';T=E=W=null;tool=null;cuesOpen=false;B.st='off';S.toyOut=0;S.mess=[];actors=[];
+ F={list:null,i:-1,t:0,L:4.8};F.list=beats();$('#bar').hidden=true;$('#top').hidden=true;$('#ov').hidden=true;$('#skip').hidden=false;$('#cap').hidden=false;$('#note').classList.remove('on');noteT=0;
+ resize();snd.play('win');nextBeat();save()}
+function nextBeat(){F.i++;F.t=0;if(F.i>=F.list.length){endFinale();return}const b=F.list[F.i];loc=F.i>=8?'home':'yard';$('#cap').textContent=tx(b.cap);b.init()}
+function finaleStep(dt){if(mode!=='finale'||!F||paused)return;now+=dt;F.t+=dt;const b=F.list[F.i];if(!b)return;
+ if(b.extra&&b.extra.walk){const l=lvl(S.sk.leash);P.u=l===2?.36:l===1?.36+Math.max(0,Math.sin(F.t*2.2))*.22:.62+Math.sin(F.t*5)*.04;P.tu=P.u;P.phase+=dt*11;F.scroll+=dt*120}
+ movePup(dt);if(F.t>F.L)nextBeat()}
+function drawFinaleWalk(){const c=g2,b=F.list[F.i];if(!b.extra)return false;
+ drawStreet(c,17.5,F.scroll);const base=lerp(HZ,VH,.6),mx=X(.12),px=X(P.u)+20*U,s=U*1.05;
+ person(c,mx,base+10*U,U*1.15,'#2f8f8b',{walk:true});pupDraw(c,px,base,s);const[cx,cy]=collarPoint(px,base,s,P.dir);lead(c,mx+40*U,base-88*U,cx-8*s,cy,P.u>.45);return true}
+
+const overallSkill=()=>(S.sk.sit+S.sk.stay+S.sk.come+S.sk.leave+S.sk.leash+S.sk.house)/6;
+function verdict(){const t=S.tr,mean=(t.trust+t.conf+t.calm+t.soc)/4,low=Math.min(t.trust,t.conf,t.calm,t.soc),sk=overallSkill();
+ if(mean>=66&&low>=54&&sk>=60)return['great','{n} grew into a friendly, calm, confident dog.'];
+ if(mean>=48)return['ok',sk>=34?'{n} is a sweet dog with a few rough edges.':'{n} is a good-natured dog who never really learned the rules.'];
+ return['rough','{n} is a worried, unruly young dog, with plenty still to learn.']}
+function temperament(){const t=S.tr,w=(v,a,b,c)=>v>=64?a:v>=44?b:c;return[
+ w(t.trust,'Trusts you completely and checks in often.','Fond of you, though not always sure of your hands.','Flinches and keeps some distance.'),
+ w(t.conf,'Meets new things with curiosity.','Brave with familiar things, unsure with new ones.','Startles easily and hides.'),
+ w(t.calm,'Can switch off and relax.','Settles after a while.','Restless, noisy and easily wound up.'),
+ w(t.soc,'Enjoys people and other dogs.','Polite but reserved with strangers.','Wary of people and dogs.')]}
+function shaped(){const o=[],n=(k)=>Math.round(C(k));const pl=(v,a,b=a+'s')=>v+' '+(v===1?a:b);
+ const pg=n('pottyGood'),ac=n('accident');
+ o.push(pg>=8?`You rewarded ${pg} toilet trips right on time${ac?`, with ${pl(ac,'accident')} along the way`:''}. That built house training.`:`Only ${pl(pg,'toilet trip')} got a well-timed reward, and there were ${pl(ac,'accident')}.`);
+ const r=n('reps'),wr=n('wrongReward');
+ o.push(r>=30?`${r} training successes: short, frequent practice paid off.`:r>=8?`${pl(r,'training success','training successes')}. More short sessions would have made cues reliable.`:`Very little training, so cues never really stuck.`);
+ if(wr>=4)o.push(`${wr} rewards landed on the wrong moment and taught the wrong thing.`);
+ const bv=n('brave'),fo=n('forced');
+ o.push(bv>=9?`${bv} brave meetings, ${n('braveEarly')} of them in the sensitive early weeks. That is where confidence came from.`:bv>=3?`${bv} brave meetings. A wider world early on would have made {him} bolder.`:`{n} saw very little of the world while young, so new things stayed frightening.`);
+ if(fo)o.push(`${pl(fo,'time')} you pushed {him} towards something scary. It set {him} back.`);
+ if(n('scold'))o.push(`${pl(n('scold'),'scolding')}. None taught a lesson; each cost some trust.`);
+ if(n('fedBad')>=4)o.push(`Barking, jumping or nipping got attention ${n('fedBad')} times, so {he} kept doing it.`);
+ if(n('lifeWin')>=2)o.push(`${n('lifeWin')} times a learned cue rescued a real moment.`);
+ if(n('neglect')>12)o.push(`{n} often went hungry, bored or lonely. Restlessness grew out of that.`);else o.push('Needs were met steadily, which kept {him} settled.');
+ if(n('overtired')>6)o.push('Too many missed naps made a nippy, frantic puppy.');
+ if(!S.vet)o.push('{n} never saw the vet, so walks never started.');else if(n('walks')>=3)o.push(`${n('walks')} walks, and the lead lessons on them.`);
+ if(n('brush')>=12)o.push('Regular brushing made handling easy.');
+ return o}
+function endFinale(){
+ if(!F)return;F.i=F.list.length;mode='end';S.seenEnd=true;actors=[];loc='home';P.u=.5;P.v=.8;halt();P.act={k:'happy',t:0,d:1e9,sit:true};$('#skip').hidden=true;$('#cap').hidden=true;save();
+ const[kind,head]=verdict();const habits=[];if(S.hb.chew>45)habits.push('raids shoes');if(S.hb.jump>45)habits.push('jumps on people');if(S.hb.bark>45)habits.push('barks for attention');if(S.hb.nip>45)habits.push('still mouths hands');
+ const skills=[['Sit','sit'],['Stay','stay'],['Come','come'],['Leave it','leave'],['Loose lead','leash'],['House training','house']];
+ overlay(`<div class="pn"><h2>${tx(head)}</h2><ul>${temperament().map(s=>`<li>${tx(s)}</li>`).join('')}</ul>
+ <h3>What ${tx('{he}')} knows</h3><ul>${skills.map(([a,k])=>`<li><b>${a}:</b> ${word(S.sk[k])}</li>`).join('')}${habits.length?`<li><b>Still:</b> ${habits.join(', ')}</li>`:''}</ul>
+ <h3>What shaped ${tx('{him}')}</h3><ul>${shaped().map(s=>`<li>${tx(s)}</li>`).join('')}</ul>
+ ${kind!=='great'?'<p style="margin-top:12px">It isn’t too late. Keep playing: better care still changes a grown dog.</p>':''}
+ <button class="go" data-ui="keep">Keep playing</button><button class="alt" data-ui="replay">Watch the scene again</button><button class="alt" data-ui="restart">Start again with a new puppy</button></div>`,'mid')}
+function keepPlaying(){F=null;actors=[];$('#ov').hidden=true;mode='play';S.day=TUNE.agesInWeeks.length;S.tut=TUT.length;$('#top').hidden=false;$('#bar').hidden=false;resize();morning()}
+
+/* ============================================================================
+   INTERFACE
+   ========================================================================== */
+const ic=b=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
+const I={
+ food:'<path d="M3 12h18l-2.5 7h-13z" fill="#e8596b"/><circle cx="9" cy="9" r="2"/><circle cx="14" cy="8" r="2"/>',
+ water:'<path d="M12 3s6 7 6 11.5a6 6 0 0 1-12 0C6 10 12 3 12 3z" fill="#72bfe3"/>',
+ out:'<path d="M5 21V4h11v17M3 21h18"/><path d="M13 12h.01"/><path d="M17 8l4 4-4 4" />',
+ in:'<path d="M3 11l9-7 9 7v9H3z" fill="#f3ded0"/><path d="M10 20v-6h4v6"/>',
+ play:'<circle cx="12" cy="12" r="8.5" fill="#e8596b"/><path d="M4.500 9c4 6 11 6 15 0"/>',
+ train:'<path d="M12 3l2.7 5.6 6.1.8-4.500 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z" fill="#ffc83d"/>',
+ chew:'<path d="M7 9h10a3 3 0 1 1 2 3 3 3 0 1 1-2 3H7a3 3 0 1 1-2-3 3 3 0 1 1 2-3z" fill="#f6ead2"/>',
+ brush:'<rect x="4" y="5" width="16" height="7" rx="3" fill="#8fd0c9"/><path d="M7 12v5M11 12v5M15 12v5M18 12v4"/>',
+ bed:'<path d="M3 18v-5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v5z" fill="#e8596b"/><path d="M14 5h4l-4 4h4" />',
+ explore:'<circle cx="12" cy="12" r="9" fill="#bfe0da"/><path d="M15.500 8.500l-2 5-5 2 2-5z" fill="#fff"/>',
+ no:'<path d="M7 11V5a1.500 1.500 0 0 1 3 0v5V4a1.500 1.500 0 0 1 3 0v6V5a1.500 1.500 0 0 1 3 0v6V8a1.500 1.500 0 0 1 3 0v6c0 4-3 7-6.500 7S7 19 4 13c1-2 2-2 3-1z"/>',
+ stop:'<rect x="6" y="6" width="12" height="12" rx="2" fill="#e8596b"/>',go:'<path d="M7 4l13 8-13 8z" fill="#2f8f8b"/>',
+ back:'<path d="M14 5l-7 7 7 7"/>',space:'<path d="M9 7l-5 5 5 5M4 12h16"/>',near:'<path d="M15 7l5 5-5 5M20 12H4"/>',done:'<path d="M4 13l5 5L20 6"/>',
+ treat:'<path d="M6.500 8.500a3 3 0 1 1 3-4l10 10a3 3 0 1 1-4 3 3 3 0 1 1-4 1l-6-6a3 3 0 1 1 1-4z" fill="#fff4d6"/>',
+ book:'<path d="M12 6c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v13"/>',
+ sound:'<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 8.500a5 5 0 0 1 0 7"/>',quiet:'<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/>',
+ pause:'<path d="M9 5v14M15 5v14" stroke-width="3.500"/>'};
+const btn=(act,icon,label,cls='')=>`<button class="a ${cls}" data-act="${act}">${icon?ic(I[icon]):''}<span>${label}</span></button>`;
+function renderBar(){
+ if(!S||mode==='finale')return;const bar=$('#acts');$('#pop').hidden=true;let h='';
+ if(W)h=btn('walkgo',W.go?'stop':'go',W.go?'Stop':'Walk on',W.go?'':'on')+btn('cue:leave',null,'“Leave it”','cue')+btn('cue:sit',null,'“Sit”','cue')+btn('cue:come',null,'“Come”','cue')+btn('gohome','in','Head home');
+ else if(E)h=btn('space','space','Give space')+btn('nudge','near','Nudge closer')+btn('done','done','All done');
+ else if(cuesOpen)h=Object.keys(CUE).map(k=>btn('cue:'+k,null,'“'+CUE[k]+'”','cue')).join('')+btn('cueback','back','Done');
+ else h=btn('food','food','Food')+btn('water','water','Water')+btn('out',loc==='yard'?'in':'out',loc==='yard'?'Inside':'Outside')+btn('play','play','Play')+btn('train','train','Train')
+   +btn('chew','chew','Chew')+btn('brush','brush','Brush',tool==='brush'?'on':'')+btn('bed','bed','Bed')+btn('explore','explore','Explore')+btn('scold','no','“No!”');
+ bar.innerHTML=h;
+ const g=$('#good');g.innerHTML=ic(I.treat)+'<span>Good!</span>';g.classList.remove('hi');
+ if(S.tut<TUT.length){const hi=TUT[S.tut].hi;if(hi==='good')g.classList.add('hi');
+  const want=hi==='out'?['out']:hi==='in'?['out']:hi==='care'?['food','water']:[];for(const a of want)bar.querySelector(`[data-act="${a}"]`)?.classList.add('hi')}}
+function updateHud(){if(!S)return;const h=S.hour,part=h<11?'morning':h<14?'midday':h<18?'afternoon':'evening';
+ const total=TUNE.agesInWeeks.length,w=weeks();
+ $('#w1').textContent=S.finished?S.name+', grown up':`${S.name} · day ${S.day} of ${total}`;
+ $('#w2').textContent=(w>=52?'1 year old':w+' weeks old')+' · '+part;
+ const a=Math.PI*(1-clamp((h-TUNE.dayStart)/(TUNE.dayEnd-TUNE.dayStart)));const s=$('#sun');s.setAttribute('cx',16+Math.cos(a)*10.5);s.setAttribute('cy',16-Math.sin(a)*10.5)}
+function overlay(html,cls=''){const o=$('#ov');o.className=cls;o.innerHTML=html;o.hidden=false;o.scrollTop=0}
+function closeOverlay(){$('#ov').hidden=true;paused=false}
+
+function showPause(msg){if(mode!=='play'||W===undefined)return;paused=true;
+ overlay(`<div class="pn"><h2>Paused</h2><p>${msg||'Nothing changes while you’re away.'}</p>${store.ok?'':'<p>This browser is blocking storage, so progress will be lost if you close the page.</p>'}<button class="go" data-ui="resume">Carry on</button><button class="alt" data-ui="askrestart">Start again</button></div>`,'mid')}
+function showBook(){paused=true;const rows=[['Sit','sit'],['Stay','stay'],['Come','come'],['Leave it','leave'],['Loose lead','leash'],['House training','house']];
+ const met=Object.keys(THINGS).filter(k=>S.fam[k]!==undefined);
+ overlay(`<div class="pn"><h2>${esc(S.name)}’s notebook</h2>
+ <h3>Reading your puppy</h3><ul>
+ <li><b>Sniffing and circling</b>, or waiting at the door: toilet, now.</li><li><b>Yawning, heavy eyes:</b> tired. <b>Frantic and nippy:</b> overtired.</li>
+ <li><b>Licking lips at the bowl:</b> hungry. <b>Panting by it:</b> thirsty.</li><li><b>Play bow:</b> bored. <b>Sitting close, head tilted:</b> wants you.</li>
+ <li><b>Carrying your things:</b> needs to chew or do something.</li><li><b>Ears flat, tail tucked, whites of the eyes:</b> scared. Give room.</li></ul>
+ <h3>Training</h3><p>Say a cue once. Watch. Press Good! the instant it happens. A few tries with a rested puppy beat a long drill. Good! also works for calm behaviour you like.</p>
+ <ul>${rows.map(([a,k])=>`<li><b>${a}:</b> ${word(S.sk[k])}</li>`).join('')}</ul>
+ <h3>Been introduced to</h3><p>${met.length?met.map(k=>`${THINGS[k].n}: ${famWord(k)}`).join('<br>'):'Nothing yet. Use Explore.'}</p>
+ <button class="go" data-ui="resume">Back to ${esc(S.name)}</button></div>`,'mid')}
+const famWord=k=>{const v=S.fam[k];return v===undefined?'new':v>=.8?'comfortable':v>=.4?'getting used to it':'still wary'};
+function showExplore(){paused=true;
+ const groups={people:'People',dogs:'Dogs',sounds:'Sounds',things:'Things',places:'Places'};
+ let h=`<div class="pn"><h2>Explore</h2><p>${early()?'These are the weeks when new experiences count most. Two or three a day is plenty.':'It’s never too late, though progress is slower now.'}</p>`;
+ h+=`<button class="go" data-ui="walk" ${S.vet?'':'disabled style="opacity:.5"'}>Go for a walk</button>${S.vet?'':'<p style="margin-top:6px">Walks and the park open after the vet visit.</p>'}`;
+ for(const g in groups){h+=`<h3>${groups[g]}</h3><div class="row">`;
+  for(const k in THINGS){const t=THINGS[k];if(t.group!==g)continue;const lock=(t.vet&&!S.vet)||(t.from&&weeks()<t.from);
+   h+=`<button class="sx" data-meet="${k}" ${lock?'disabled style="opacity:.45"':''}>${t.n}<br><small>${lock?(t.vet?'after the vet':'from '+t.from+' weeks'):famWord(k)}</small></button>`}
+  h+='</div>'}
+ overlay(h+'<button class="alt" data-ui="resume">Stay home</button></div>','mid')}
+function showNight(lines,tip){
+ $('#bar').hidden=true;$('#note').classList.remove('on');noteT=0;
+ const last=S.day>=TUNE.agesInWeeks.length&&!S.finished,next=TUNE.agesInWeeks[Math.min(S.day,TUNE.agesInWeeks.length-1)];
+ overlay(`<div class="pn"><h2>Night, ${esc(S.name)}</h2><ul>${lines.map(l=>`<li>${tx(l)}</li>`).join('')}</ul>${tip?`<p style="margin-top:8px"><b>${tx(tip)}</b></p>`:''}
+ <button class="go" data-ui="morning">${last?'See who '+esc(S.name)+' became':S.finished?'Good morning':`Next: ${next>=52?'1 year':next+' weeks'} old`}</button></div>`,'night');
+ updateHud();save()}
+
+/* ---------- title ---------- */
+let pickCoat='honey',pickSex='m';
+function showTitle(){
+ mode='title';paused=false;S=null;F=null;actors=[];loc='home';now=now||0;gShow=0;W=E=T=null;tool=null;cuesOpen=false;noteT=0;
+ $('#note').classList.remove('on');$('#top').hidden=true;$('#bar').hidden=true;$('#cap').hidden=true;$('#skip').hidden=true;
+ const saved=load();
+ overlay(`<div class="pn"><h1>Good Dog</h1><p>An eight-week-old puppy is coming home. Who ${'they'} grow into is up to you.</p>
+ ${saved?`<button class="go" data-ui="continue">Carry on with ${esc(saved.name)} · day ${saved.day}</button><h3>Or a new puppy</h3>`:''}
+ <label class="f" for="nm">Name</label><input id="nm" maxlength="12" placeholder="Biscuit" autocomplete="off" spellcheck="false">
+ <label class="f" style="margin-top:10px">Coat</label><div class="row" role="radiogroup" aria-label="Coat colour">${Object.keys(COATS).map(k=>`<button class="sw" role="radio" aria-checked="${k===pickCoat}" aria-label="${COATS[k].label}" data-coat="${k}" style="background:${COATS[k].patch?`linear-gradient(135deg,${COATS[k].patch} 50%,${COATS[k].base} 50%)`:k==='tan'?`linear-gradient(180deg,${COATS[k].base} 55%,${COATS[k].light} 55%)`:COATS[k].base}"></button>`).join('')}</div>
+ <div class="row" role="radiogroup" aria-label="Boy or girl">${[['m','Boy'],['f','Girl']].map(([k,l])=>`<button class="sx" role="radio" aria-checked="${k===pickSex}" data-sex="${k}">${l}</button>`).join('')}</div>
+ <button class="${saved?'alt':'go'}" data-ui="new">Bring ${saved?'a new puppy':'the puppy'} home</button></div>`,'title');
+ resize()}
+function begin(state,isNew){
+ S=state;mode='play';paused=false;closeOverlay();gShow=growth();$('#top').hidden=false;$('#bar').hidden=false;
+ loc='home';T=E=W=null;tool=null;cuesOpen=false;B.st='off';F=null;actors=[];floats=[];noteT=0;notePr=0;sess=0;surpriseAt=0;now=1;
+ for(const k in S.last)delete S.last[k];
+ P.u=P.tu=.5;P.v=P.tv=.72;P.dir=1;P.act={k:'sit',t:0,d:4};Object.assign(P.pose,POSE0);
+ resize();renderBar();updateHud();
+ if(S.finished&&!S.seenEnd){startFinale();return}
+ if(S.tut<TUT.length){if(S.tut<4)S.tut=0;S.tutN=0;note(TUT[S.tut].text,1e9,4);renderBar()}
+ else note('Welcome back. {n} is happy to see you.',4)}
+
+function act(a){
+ snd.init();if(mode!=='play'||paused)return;
+ if(a==='good'){reward();return}
+ if(a.startsWith('cue:')){cue(a.slice(4));return}
+ switch(a){
+  case'food':doFood();break;case'water':doWater();break;
+  case'out':{const to=loc==='yard'?'home':'yard';tutEvent(to==='yard'?'out':'in');move(to);break}
+  case'play':{const p=$('#pop');if(!p.hidden){p.hidden=true;break}if(asleep()){note('Shh. {n} is asleep.');break}
+    const b=$('#acts [data-act="play"]').getBoundingClientRect(),s=$('#stage').getBoundingClientRect();
+    p.innerHTML='<button data-act="fetch">Throw the ball</button><button data-act="tug">Tug the rope</button>';p.hidden=false;p.style.left=clamp(b.left+b.width/2-s.left,84,s.width-84)+'px';p.style.top=(s.height-8)+'px';break}
+  case'fetch':case'tug':$('#pop').hidden=true;doPlay(a);break;
+  case'train':openCues();break;case'cueback':closeCues();break;
+  case'chew':doToy();break;case'bed':doBed();break;
+  case'brush':if(tool==='brush'){tool=null}else{if(asleep()){note('Shh. {n} is asleep.');break}tool='brush';note('Stroke {n} with your finger or mouse.')}renderBar();break;
+  case'explore':showExplore();break;case'scold':scold();break;
+  case'space':giveSpace();break;case'nudge':nudge();break;case'done':endMeet('leave');break;
+  case'walkgo':if(W){W.go=!W.go;renderBar()}break;case'gohome':if(W)endWalk();break}}
+function ui(a,el){
+ snd.init();
+ switch(a){
+  case'new':{const nm=($('#nm').value.trim()||'Biscuit').slice(0,12);if(load()&&!el.dataset.sure){el.dataset.sure=1;el.textContent='Tap again to replace your saved puppy';break}
+    store.del(KEY);begin(newState(nm,pickCoat,pickSex),true);save();break}
+  case'continue':{const s=load();if(s){begin(s);if(s.hour>=TUNE.dayEnd&&!(s.finished&&!s.seenEnd))nightfall()}break}
+  case'book':if(mode==='play')showBook();break;
+  case'pause':if(mode==='play')showPause();break;
+  case'resume':closeOverlay();break;
+  case'mute':snd.setMute(!snd.mute);setMuteIcon();break;
+  case'walk':closeOverlay();if(loc==='yard')loc='home';startWalk();break;
+  case'morning':closeOverlay();$('#bar').hidden=false;mode='play';morning();break;
+  case'keep':keepPlaying();break;
+  case'replay':$('#ov').hidden=true;startFinale();break;
+  case'askrestart':overlay(`<div class="pn"><h2>Start again?</h2><p>${esc(S.name)}’s story will be erased.</p><button class="alt" data-ui="resume">Keep ${esc(S.name)}</button><button class="alt" data-ui="restart">Erase and start again</button></div>`,'mid');break;
+  case'restart':store.del(KEY);showTitle();break}}
+function setMuteIcon(){const b=$('[data-ui="mute"]');b.innerHTML=ic(snd.mute?I.quiet:I.sound);b.setAttribute('aria-label',snd.mute?'Unmute sound':'Mute sound')}
+
+$('#app').addEventListener('click',e=>{const el=e.target.closest('button');if(!el||el.disabled)return;const d=el.dataset;
+ if(d.act){if(d.act==='good'&&e.detail!==0)return;act(d.act)}
+ else if(d.ui)ui(d.ui,el);
+ else if(d.meet){closeOverlay();if(loc==='yard')loc='home';meet(d.meet)}
+ else if(d.coat){pickCoat=d.coat;el.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b===el));snd.init();snd.play('soft')}
+ else if(d.sex){pickSex=d.sex;el.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b===el))}
+ else if(el.id==='skip')endFinale()});
+/* Good! fires on press, not release: timing is the whole point */
+$('#good').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();act('good')});
+addEventListener('keydown',e=>{if(mode!=='play'||e.repeat||e.target.tagName==='INPUT')return;
+ if((e.code==='Space'||e.key==='g')&&!paused&&!(e.target.tagName==='BUTTON'&&e.code==='Space')){e.preventDefault();act('good')}
+ else if(e.key==='Escape'){paused?closeOverlay():showPause()}});
+
+let ptr=null;
+const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function onPup(x,y){if(W){return false}const px=X(P.u),py=Y(P.v),s=Sc(P.v)*1.08,g=growth(),w=lerp(70,100,g)*s,h=lerp(130,185,g)*s;
+ return x>px-w&&x<px+w&&y>py-h&&y<py+14*s}
+cv.addEventListener('pointerdown',e=>{
+ snd.init();if(mode!=='play'||paused)return;const[x,y]=at(e);$('#pop').hidden=true;
+ ptr={id:e.pointerId,x,y,d:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ if(loc==='home'&&!E){for(let i=S.mess.length-1;i>=0;i--){const m=S.mess[i];if(Math.abs(x-X(m.u))<44*U&&Math.abs(y-Y(m.v))<30*U){clean(i);return}}}
+ if(tool==='brush'){if(onPup(x,y))brush(45);return}
+ if(onPup(x,y)){
+  if(holdingShoe()&&P.act.got){habit('chew',4);goTo(rnd(.05,.95),rnd(.1,.9),.7);P.act.t=Math.min(P.act.t,5);note('You grabbed, {he} dodged: best game ever. Call “Leave it” or offer the Chew instead.',5,2);return}
+  pet();return}
+ if(loc==='home'&&Math.abs(x-X(SPOT.food[0]))<34*U&&Math.abs(y-Y(SPOT.food[1]))<28*U)doFood();
+ else if(loc==='home'&&Math.abs(x-X(SPOT.water[0]))<34*U&&Math.abs(y-Y(SPOT.water[1]))<28*U)doWater()});
+cv.addEventListener('pointermove',e=>{if(!ptr||ptr.id!==e.pointerId||mode!=='play'||paused)return;const[x,y]=at(e),d=hyp(x-ptr.x,y-ptr.y);ptr.x=x;ptr.y=y;
+ if(!onPup(x,y))return;if(tool==='brush')brush(d);else{ptr.d+=d;if(ptr.d>140){ptr.d=0;pet()}}});
+for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>ptr=null);
+
+/* ============================================================================
+   LOOP
+   ========================================================================== */
+let last=0,saveT=0,hudT=0;
+function ambient(dt){ /* breathing, blinking and easing: always running */
+ gShow+=(growth()-gShow)*ease(1.2,dt);
+ let tp;
+ if(mode==='title'){tp=Object.assign(TP,POSE0,{sit:1,wag:.6,tail:.4,ear:.35,tilt:Math.sin(now*.8)>.3?.5:0,mouth:(now%9)<3?.35:0,tongue:(now%9)<3?.7:0})}
+ else if(mode==='finale'){const b=F.list[F.i];tp=b?b.pose(F.t):poseTarget()}
+ else tp=poseTarget();
+ if(W&&mode==='play'){const tight=W.lead>.92;Object.assign(tp,POSE0,{walk:W.go&&!W.check&&!W.squat?1:0,tail:.55,ear:.2,mouth:.3,tongue:.5,wag:.2},
+   W.squat>0?{squat:1,walk:0,mouth:0,tongue:0,tail:.7}:tight?{ear:.8,down:W.thing&&W.thing.kind!=='passer'?.35:0,crouch:.2,tail:.8,mouth:.4}:W.check?{turn:-1,tilt:.3,joy:.6,walk:0,sit:W.check.earned?1:0,wag:.8}:{});
+   P.dir=1;if(tp.walk)P.phase+=dt*(tight?15:10)}
+ const k=ease(9,dt),kf=ease(24,dt);
+ for(const key in POSE0){const v=key==='wagSpd'?tp[key]:P.pose[key]+(tp[key]-P.pose[key])*((key==='mouth'||key==='tongue'||key==='jump')?kf:k);P.pose[key]=v}
+ P.blink-=dt;if(P.blink<0){if(P.blink<-.13)P.blink=rnd(1.5,5)}
+ if(P.blink<0&&tp.eye>.5)P.pose.eye=.05}
+function step(dt){
+ if(mode==='title'||mode==='night'||mode==='end')now+=dt;
+ update(dt);finaleStep(dt);
+ if(mode==='play'&&!paused){
+  if(B.st==='air'){B.t+=dt;const k=clamp(B.t/.9);B.u=lerp(B.u0,B.u1,k);B.v=lerp(B.v0,B.v1,k);B.z=Math.sin(k*Math.PI)*130*(1-k*.2);if(k>=1){B.st='ground';B.z=0;snd.play('bounce')}}
+  if(noteT>0){noteT-=dt;if(noteT<=0){$('#note').classList.remove('on');notePr=0}}}
+ floats=floats.filter(f=>(f.t+=dt)<1.6);
+ if(!paused)ambient(dt);
+ if(fade){const before=fade.t;fade.t+=dt;if(before<.25&&fade.t>=.25)fade.mid();if(fade&&fade.t>.5)fade=null}}
+function render(){
+ if(mode==='finale'&&drawFinaleWalk()){}else drawScene();
+ if(fade){g2.fillStyle=`rgba(43,42,74,${1-Math.abs(fade.t-.25)/.25})`;g2.fillRect(0,0,VW,VH)}}
+function frame(ts){requestAnimationFrame(frame);
+ const dt=clamp((ts-last)/1000,0,.05);last=ts;if(document.hidden)return;
+ step(dt);render();
+ if(S&&mode==='play'){hudT-=dt;if(hudT<0){hudT=.5;updateHud()}saveT+=dt;if(saveT>4){saveT=0;save()}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(mode==='play'&&!paused)showPause();if(snd.ac)snd.ac.suspend().catch(()=>{})}else{last=performance.now();if(snd.ac)snd.ac.resume().catch(()=>{})}});
+addEventListener('pagehide',save);
+addEventListener('resize',resize);
+if(window.ResizeObserver)new ResizeObserver(resize).observe($('#stage'));
+for(const[k,n]of[['book','book'],['pause','pause']])$(`[data-ui="${k}"]`).innerHTML=ic(I[n]);
+setMuteIcon();showTitle();requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame)});
+</script>
+</body>
+</html>
